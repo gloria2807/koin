@@ -49,7 +49,7 @@ const isYes=(s:string)=>/^(yes|yeah|yep|sure|okay|ok|please do|i agree|go ahead|
 const isNo=(s:string)=>/^(no|nope|don't|do not|cancel|not now)[.! ]*$/i.test(s.trim());
 
 async function syncLead(c:any,source:string,budget?:number){
-  const phone=String(c.caller||'');
+  const caller=String(c.caller||'');const phone=/^\+[1-9]\d{7,14}$/.test(caller)?caller:String(c.whatsapp?.to||'');
   if(!/^\+[1-9]\d{7,14}$/.test(phone))return;
   let lead=leads.find(l=>l.conversationId===c.id||l.phone===phone);
   const vehicle=c.vehicleId?getVehicle(c.vehicleId):undefined;
@@ -104,7 +104,7 @@ async function processVoiceTurn(id:string,text:string){
     else if(handoff.consentRequested&&isYes(text)){
       try{
         const sent=await sendWhatsApp({conversationId:id,vehicleId:handoff.vehicleId,to:handoff.to,consent:true});
-        action={type:'whatsapp',result:sent};conversations.setWhatsAppHandoff(id,undefined);
+        action={type:'whatsapp',result:sent};conversations.append(id,{id:randomUUID(),role:'system',text:'WhatsApp message submitted with status: '+sent.status+'. SID: '+(sent.sid||'demo'),channel:'system',createdAt:now()});conversations.setWhatsAppHandoff(id,undefined);
         response=sent.status==='demo_queued'?'The local demo prepared the WhatsApp handoff. A real message will be sent when Twilio WhatsApp is connected. We can keep talking.':'I have submitted the vehicle details to WhatsApp. The current message status is '+sent.status+'. We can keep talking while it is processed.';
       }catch(e){response='I could not send that WhatsApp message: '+(e instanceof Error?e.message:'provider error')+'. The call is still active, and we can try again.';}
     }else if(handoff.consentRequested)response='Just to confirm, may I send the vehicle photos and details to that WhatsApp number?';
@@ -131,7 +131,7 @@ async function processDemoTurn(input:{conversationId:string;text:string;whatsapp
     else if(input.whatsapp&&input.consent){
       try{
         const sent=await sendWhatsApp({conversationId:c.id,vehicleId:c.vehicleId,to:input.whatsapp,consent:true});
-        action={type:'whatsapp',result:sent};conversations.setWhatsAppHandoff(c.id,undefined);
+        action={type:'whatsapp',result:sent};conversations.append(c.id,{id:randomUUID(),role:'system',text:'WhatsApp message submitted with status: '+sent.status+'. SID: '+(sent.sid||'demo'),channel:'system',createdAt:now()});conversations.setWhatsAppHandoff(c.id,undefined);
         response=sent.status==='demo_queued'?'The local demo prepared the WhatsApp handoff. Connect a Twilio WhatsApp sender to deliver it for real.':'I have submitted the vehicle details to WhatsApp. Current status: '+sent.status+'. The conversation remains open.';
       }catch(e){response=e instanceof Error?e.message:'WhatsApp send failed.';}
     }else if(handoff?.to&&handoff.consentRequested&&isYes(input.text)){
@@ -252,7 +252,7 @@ app.post('/twilio/whatsapp/inbound',async(req,reply)=>{
 app.post('/twilio/whatsapp/status',async(req,reply)=>{
   if(!validTwilio(req))return reply.code(403).send('Invalid Twilio signature');
   const body=req.body as any,sid=String(body?.MessageSid||body?.SmsSid||''),status=String(body?.EventType||body?.MessageStatus||body?.SmsStatus||'unknown').toLowerCase();
-  const updated=sid?conversations.updateDelivery(sid,status):undefined;await conversations.flush();
+  const updated=sid?conversations.updateDelivery(sid,status):undefined;if(updated)conversations.append(updated.id,{id:randomUUID(),role:'system',text:'WhatsApp delivery update: '+status+'. SID: '+sid,channel:'system',createdAt:now()});await conversations.flush();
   return {received:true,status,conversationId:updated?.id};
 });
 app.post('/api/whatsapp/send',{preHandler:adminOnly},async(req)=>sendWhatsApp(req.body));
