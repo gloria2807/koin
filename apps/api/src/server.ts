@@ -71,7 +71,7 @@ async function syncLead(c:any,source:string,budget?:number){
   let lead=leads.find(l=>l.conversationId===c.id||l.phone===phone);
   const vehicle=c.vehicleId?getVehicle(c.vehicleId):undefined;
   const buyerText=c.messages.filter((m:any)=>m.role==='buyer').map((m:any)=>m.text).join(' ');
-  const nameMatch=buyerText.match(/(?:my name is|this is|i'm|i am)\\s+([a-z][a-z'-]+(?:\\s+[a-z][a-z'-]+)?)/i);
+  const nameMatch=buyerText.match(/(?:my name is|this is|i'm|i am)\s+([a-z][a-z'-]+(?:\s+[a-z][a-z'-]+)?)/i);
   const candidateName=nameMatch?.[1]?.trim();
   const stopNames=['looking','interested','calling','trying','just','here','wondering','not'];
   const buyerName=candidateName&&!stopNames.includes(candidateName.split(' ')[0].toLowerCase())?candidateName.split(' ').map((part:string)=>part.charAt(0).toUpperCase()+part.slice(1)).join(' '):undefined;
