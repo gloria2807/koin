@@ -30,4 +30,8 @@ export class SalesAgent {
   return 'I can help you find a vehicle, compare options, discuss pricing or send details to WhatsApp. What would you like to explore?';
  }
 }
-export function classifyIntent(text:string):AgentIntent {const amount=text.match(/(?:₦|ngn|naira)?\s*([0-9][0-9,.]*)\s*(?:million|m)?/i);const n=amount?Number(amount[1].replace(/,/g,''))*(/million|m/i.test(amount[0])?1_000_000:1):undefined;return {kind:/whatsapp|send (?:me )?(?:the )?(?:photo|picture|details)/i.test(text)?'send_whatsapp':n&&/offer|pay|give|budget|price/i.test(text)?'offer':/show|find|looking for|inventory|have any|do you have|have you got|is there/i.test(text)?'inventory_search':'general',amount:n};}
+export function classifyIntent(text:string):AgentIntent {
+ const amount=text.match(/(?:₦|ngn|naira)?\\s*([0-9][0-9,.]*)\\s*(million|m)?/i);
+ const n=amount?Number(amount[1].replace(/,/g,''))*(/million|\\bm\\b/i.test(amount[2]||'')?1_000_000:1):undefined;
+ return {kind:/whatsapp|send (?:me )?(?:the )?(?:photo|picture|details)/i.test(text)?'send_whatsapp':n&&/offer|pay|give|budget|price/i.test(text)?'offer':/show|find|looking for|inventory|have any|do you have|have you got|is there/i.test(text)?'inventory_search':'general',amount:n};
+}
