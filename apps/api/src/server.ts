@@ -116,7 +116,7 @@ function inspectionTurn(id:string,text:string,c:any){
     conversations.append(id,{id:randomUUID(),role:'system',text:'Inspection requested for: '+text+'. Seller confirmation is still required.',channel:'system',createdAt:now()});
     return 'I have recorded your preferred inspection time as '+text+'. The dealership team will confirm availability. This is a request, not a confirmed booking yet.';
   }
-  if(/inspect|inspection|test drive|view (the )?(car|vehicle)|see (the )?(car|vehicle)|visit (the )?dealership/i.test(text)){
+  if(/inspect|inspection|test drive|view (the )?(car|vehicle)|see (the )?(car|vehicle)|visit (the )?dealership|i wan (come )?see|make i (come )?see|come check|abeg make i see/i.test(text)){
     if(!c.vehicleId)return 'Which vehicle would you like to inspect? I can record a request once we identify it.';
     if(hasTime){
       conversations.setInspectionRequest(id,{status:'requested',createdAt:now(),requestedTime:text});
