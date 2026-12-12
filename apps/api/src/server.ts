@@ -70,11 +70,16 @@ async function syncLead(c:any,source:string,budget?:number){
   if(!/^\+[1-9]\d{7,14}$/.test(phone))return;
   let lead=leads.find(l=>l.conversationId===c.id||l.phone===phone);
   const vehicle=c.vehicleId?getVehicle(c.vehicleId):undefined;
+  const buyerText=c.messages.filter((m:any)=>m.role==='buyer').map((m:any)=>m.text).join(' ');
+  const nameMatch=buyerText.match(/(?:my name is|this is|i'm|i am)\\s+([a-z][a-z'-]+(?:\\s+[a-z][a-z'-]+)?)/i);
+  const candidateName=nameMatch?.[1]?.trim();
+  const stopNames=['looking','interested','calling','trying','just','here','wondering','not'];
+  const buyerName=candidateName&&!stopNames.includes(candidateName.split(' ')[0].toLowerCase())?candidateName.split(' ').map((part:string)=>part.charAt(0).toUpperCase()+part.slice(1)).join(' '):undefined;
   if(!lead){
-    lead={id:'lead-'+randomUUID().slice(0,8),name:'New buyer',phone,whatsapp:c.whatsapp?.to,interest:vehicle?(vehicle.year+' '+vehicle.make+' '+vehicle.model):'Vehicle enquiry',stage:'new',source,lastContactAt:now(),notes:'Automatically created from a Koin conversation.',conversationId:c.id};
+    lead={id:'lead-'+randomUUID().slice(0,8),name:buyerName||'New buyer',phone,whatsapp:c.whatsapp?.to,interest:vehicle?(vehicle.year+' '+vehicle.make+' '+vehicle.model):'Vehicle enquiry',stage:'new',source,lastContactAt:now(),notes:'Automatically created from a Koin conversation.',conversationId:c.id};
     leads.unshift(lead);
   }else{
-    lead.conversationId=c.id;lead.lastContactAt=now();if(vehicle)lead.interest=vehicle.year+' '+vehicle.make+' '+vehicle.model;
+    lead.conversationId=c.id;lead.lastContactAt=now();if(buyerName&&(lead.name==='New buyer'||!lead.name))lead.name=buyerName;if(vehicle)lead.interest=vehicle.year+' '+vehicle.make+' '+vehicle.model;
     if(c.whatsapp?.to)lead.whatsapp=c.whatsapp.to;if(source==='WhatsApp')lead.source='Phone + WhatsApp';
   }
   if(budget&&budget>0)lead.budget=budget;
