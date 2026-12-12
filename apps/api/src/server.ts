@@ -42,8 +42,8 @@ function vehicleFrom(text:string){
   return vehicles.find(v=>v.status==='available'&&[v.make,v.model,(v.year+' '+v.make+' '+v.model)].some(s=>q.includes(s.toLowerCase())));
 }
 function phoneFrom(text:string){
-  const m=text.match(/\+?\d[\d\s().-]{7,}\d/);if(!m)return undefined;
-  const n=m[0].replace(/[^\d+]/g,'');return n.startsWith('+')?n:'+'+n;
+  const m=text.match(/\\+\\s*\\d[\\d\\s().-]{7,}\\d/);if(!m)return undefined;
+  return m[0].replace(/[^\\d+]/g,'');
 }
 const isYes=(s:string)=>/^(yes|yeah|yep|sure|okay|ok|please do|i agree|go ahead|that's fine)[.! ]*$/i.test(s.trim());
 const isNo=(s:string)=>/^(no|nope|don't|do not|cancel|not now)[.! ]*$/i.test(s.trim());
@@ -81,7 +81,7 @@ async function processVoiceTurn(id:string,text:string){
   if(spokenPhone&&handoff){handoff={...handoff,to:spokenPhone,consentRequested:true};conversations.setWhatsAppHandoff(id,handoff);}
   if(asksWhatsApp&&!handoff){
     if(!c.vehicleId)response='Which vehicle are you interested in? I will find it first, then I can send its photos and details to WhatsApp.';
-    else{handoff={vehicleId:c.vehicleId,consentRequested:false};conversations.setWhatsAppHandoff(id,handoff);response='Sure. What WhatsApp number should I send the vehicle photos and details to?';}
+    else{handoff={vehicleId:c.vehicleId,to:spokenPhone,consentRequested:!!spokenPhone};conversations.setWhatsAppHandoff(id,handoff);response=spokenPhone?'May I send the vehicle photos and details to '+spokenPhone+' on WhatsApp?':'Sure. What WhatsApp number should I send the vehicle photos and details to?';}
   }else if(handoff){
     if(isNo(text)){conversations.setWhatsAppHandoff(id,undefined);response='No problem. I will not send anything. We can continue here.';}
     else if(!handoff.to)response='Please say the WhatsApp number, including the country code.';
