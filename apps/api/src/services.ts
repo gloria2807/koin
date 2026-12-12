@@ -85,7 +85,7 @@ export async function sendWhatsApp(raw:unknown){
   const callback=statusCallbackUrl();
   const mediaTemplate=process.env.TWILIO_WHATSAPP_CONTENT_SID;const textTemplate=process.env.TWILIO_WHATSAPP_TEXT_CONTENT_SID;
   const useMediaTemplate=!!(vehicle.imageUrl&&mediaTemplate);const contentSid=useMediaTemplate?mediaTemplate:(!vehicle.imageUrl?textTemplate:undefined);
-  const contentVariables=useMediaTemplate?{"1":vehicle.year+' '+vehicle.make+' '+vehicle.model+' '+vehicle.trim,"2":vehicle.currency+' '+vehicle.price.toLocaleString(),"3":vehicle.description.slice(0,500),"4":vehicle.imageUrl!}:{"1":vehicle.year+' '+vehicle.make+' '+vehicle.model+' '+vehicle.trim,"2":vehicle.currency+' '+vehicle.price.toLocaleString(),"3":vehicle.description.slice(0,500)};
+  const contentVariables=useMediaTemplate?{"1":vehicle.imageUrl!,"2":vehicle.year+' '+vehicle.make+' '+vehicle.model+' '+vehicle.trim,"3":vehicle.currency+' '+vehicle.price.toLocaleString(),"4":vehicle.description.slice(0,300)}:{"1":vehicle.year+' '+vehicle.make+' '+vehicle.model+' '+vehicle.trim,"2":vehicle.currency+' '+vehicle.price.toLocaleString(),"3":vehicle.description.slice(0,300)};
   const message=await twilioClient().messages.create({from:whatsappFrom(),to:`whatsapp:${to}`,...(contentSid?{contentSid,contentVariables:JSON.stringify(contentVariables)}:{body,...(vehicle.imageUrl?{mediaUrl:[vehicle.imageUrl]}:{})}),...(callback?{statusCallback:callback}:{})});
   conversations.attachWhatsApp(req.conversationId,to,message.status||'queued',message.sid);
   return {status:message.status||'queued',sid:message.sid,to,conversationId:req.conversationId};
