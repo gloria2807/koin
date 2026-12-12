@@ -59,12 +59,10 @@ The WebSocket endpoint validates Twilio signatures and uses application reconnec
 1. Connect an approved Twilio WhatsApp sender or use the Twilio Sandbox.
 2. Set TWILIO_WHATSAPP_FROM to the sender in whatsapp:+E164 format.
 3. Create and get approval for two Twilio WhatsApp Content templates, then set TWILIO_WHATSAPP_CONTENT_SID (media template) and TWILIO_WHATSAPP_TEXT_CONTENT_SID (text-only fallback).
-4. Configure inbound messages to POST https://YOUR_API_DOMAIN/twilio/whatsapp/inbound.
-4. Configure the delivery status callback to POST https://YOUR_API_DOMAIN/twilio/whatsapp/status, or let Koin derive it from PUBLIC_API_URL.
-5. Optionally set TWILIO_MESSAGING_SERVICE_SID and Koin will configure that service's inbound webhook automatically. Without it, set the inbound webhook manually in Twilio.
-6. Ensure the recipient has opted in. Sandbox recipients must join the sandbox.
+4. Optionally set TWILIO_MESSAGING_SERVICE_SID and Koin configures that service's inbound webhook automatically. Otherwise, set the inbound webhook to POST https://YOUR_API_DOMAIN/twilio/whatsapp/inbound in Twilio.
+5. Ensure the recipient has opted in. Sandbox recipients must join the sandbox.
 
-Koin asks for the WhatsApp number and consent, sends the selected vehicle's public details and image, and keeps the voice call open. Provider status callbacks distinguish queued, sent, delivered, read and failed messages.
+Koin adds the delivery status callback to each outbound message automatically. It sends the selected vehicle's public details and image while keeping the phone call open. Provider callbacks distinguish queued, sent, delivered, read and failed messages.
 
 ## Language support
 
