@@ -246,7 +246,7 @@ if(!adminCredentialsConfigured())throw new Error('Configure KOIN_ADMIN_EMAIL, KO
 if(!demoMode){
   if(!process.env.GEMINI_API_KEY)throw new Error('Production mode requires GEMINI_API_KEY.');
   if(!isDatabaseConnected())throw new Error('Production mode requires Supabase credentials.');
-  if(!process.env.TWILIO_ACCOUNT_SID||!process.env.TWILIO_AUTH_TOKEN||!publicApi||!publicWs||process.env.TWILIO_CONVERSATION_RELAY_ENABLED!=='true')throw new Error('Production mode requires Twilio credentials, public HTTPS/WSS URLs and Conversation Relay enabled.');
+  if(!process.env.TWILIO_ACCOUNT_SID||!process.env.TWILIO_AUTH_TOKEN||!process.env.TWILIO_WHATSAPP_FROM||!publicApi.startsWith('https://')||!publicWs.startsWith('wss://')||process.env.TWILIO_CONVERSATION_RELAY_ENABLED!=='true'||process.env.TWILIO_WEBHOOK_VALIDATE==='false')throw new Error('Production mode requires Twilio credentials, a WhatsApp sender, public HTTPS/WSS URLs, Conversation Relay enabled and webhook signature validation.');
 }
 await initializeServices();
 await app.listen({port,host:process.env.HOST||'0.0.0.0'});
