@@ -102,10 +102,37 @@ async function processDemoTurn(input:{conversationId:string;text:string;whatsapp
   conversations.append(c.id,{id:randomUUID(),role:'buyer',text:input.text,channel:'voice',createdAt:now()});
   const match=vehicleFrom(input.text);if(match)conversations.attachVehicle(c.id,match.id);
   const intent=classifyIntent(input.text);let response:string|undefined,action:any;
-  if(intent.kind==='offer'&&intent.amount&&c.vehicleId){const d=offer(intent.amount,c.vehicleId);conversations.append(c.id,{id:randomUUID(),role:'system',text:'Seller policy decision: '+d.action+'. '+d.reason+(d.counterOffer?(' Counter-offer: '+d.counterOffer+'.'):''),channel:'system',createdAt:now()});action={type:'negotiation',decision:d};response=decisionReply(d);}
-  if((intent.kind==='send_whatsapp'||/\bwhats?\s*app\b/i.test(input.text))&&input.whatsapp&&input.consent&&c.vehicleId){
-    try{const sent=await sendWhatsApp({conversationId:c.id,vehicleId:c.vehicleId,to:input.whatsapp,consent:true});action={type:'whatsapp',result:sent};response=sent.status==='demo_queued'?'The local demo prepared the WhatsApp handoff. Connect a Twilio WhatsApp sender to deliver it for real.':'I have submitted the vehicle details to WhatsApp. Current status: '+sent.status+'. The conversation remains open.';}
-    catch(e){response=e instanceof Error?e.message:'WhatsApp send failed.';}
+  if(match)action={type:'inventory_found',vehicle:{id:match.id,make:match.make,model:match.model,year:match.year,price:match.price}};
+  if(intent.kind==='offer'&&intent.amount&&c.vehicleId){
+    const d=offer(intent.amount,c.vehicleId);
+    conversations.append(c.id,{id:randomUUID(),role:'system',text:'Seller policy decision: '+d.action+'. '+d.reason+(d.counterOffer?(' Counter-offer: '+d.counterOffer+'.'):''),channel:'system',createdAt:now()});
+    action={type:'negotiation',decision:d};response=decisionReply(d);
+  }
+  const asksWhatsApp=intent.kind==='send_whatsapp'||/\\bwhats?\\s*app\\b/i.test(input.text);
+  let handoff=c.whatsappHandoff;
+  if(asksWhatsApp||handoff){
+    if(!c.vehicleId)response='Which vehicle are you interested in? I will find it first, then I can send its photos and details to WhatsApp.';
+    else if(input.whatsapp&&input.consent){
+      try{
+        const sent=await sendWhatsApp({conversationId:c.id,vehicleId:c.vehicleId,to:input.whatsapp,consent:true});
+        action={type:'whatsapp',result:sent};conversations.setWhatsAppHandoff(c.id,undefined);
+        response=sent.status==='demo_queued'?'The local demo prepared the WhatsApp handoff. Connect a Twilio WhatsApp sender to deliver it for real.':'I have submitted the vehicle details to WhatsApp. Current status: '+sent.status+'. The conversation remains open.';
+      }catch(e){response=e instanceof Error?e.message:'WhatsApp send failed.';}
+    }else if(handoff?.to&&handoff.consentRequested&&isYes(input.text)){
+      try{
+        const sent=await sendWhatsApp({conversationId:c.id,vehicleId:handoff.vehicleId,to:handoff.to,consent:true});
+        action={type:'whatsapp',result:sent};conversations.setWhatsAppHandoff(c.id,undefined);
+        response=sent.status==='demo_queued'?'The local demo prepared the WhatsApp handoff. Connect a Twilio WhatsApp sender to deliver it for real.':'I have submitted the vehicle details to WhatsApp. Current status: '+sent.status+'. The conversation remains open.';
+      }catch(e){response=e instanceof Error?e.message:'WhatsApp send failed.';}
+    }else if(input.whatsapp){
+      conversations.setWhatsAppHandoff(c.id,{vehicleId:c.vehicleId,to:input.whatsapp,consentRequested:true});
+      response='May I send the vehicle photos and details to '+input.whatsapp+' on WhatsApp?';
+    }else if(handoff?.to){
+      response='May I send the vehicle photos and details to '+handoff.to+' on WhatsApp?';
+    }else{
+      conversations.setWhatsAppHandoff(c.id,{vehicleId:c.vehicleId,consentRequested:false});
+      response='Sure. What WhatsApp number should I send the vehicle photos and details to?';
+    }
   }
   if(!response)response=await agent.respond(input.text,contextFor(c.id));
   await addAgentMessage(c.id,response,'voice');
