@@ -9,7 +9,7 @@ export default function SettingsPage(){
   useEffect(()=>{api<any>('/api/config').then(setConfig).catch(e=>setError(e.message))},[]);
   const status=(ok:boolean)=> <span className={'tag '+(ok?'green':'gold')}>{ok?'Connected':'Needs setup'}</span>;
   const copy=async(label:string,value:string)=>{try{await navigator.clipboard.writeText(value);setCopied(label);setTimeout(()=>setCopied(''),1800)}catch{setError('Could not copy to clipboard.')}};
-  const rows=[['Admin sign-in',config?.adminAuth],['Gemini agent',config?.ai],['Supabase persistence',config?.database],['Twilio Conversation Relay',config?.voice],['Twilio WhatsApp sender',config?.whatsapp]];
+  const rows=[['Admin sign-in',config?.adminAuth],['Gemini agent',config?.ai],['Supabase persistence',config?.database],['Twilio Conversation Relay',config?.voice],['Twilio WhatsApp sender',config?.whatsapp],['Live WhatsApp delivery',config?.whatsappLive]];
   const base=API.replace(/\/$/,'');
   return <Shell><div className="content"><PageHead eyebrow="Configuration" title="Agent settings" sub="Check integrations and copy the webhook URLs required by your provider setup."/>
     {error&&<div className="toast">{error}</div>}
