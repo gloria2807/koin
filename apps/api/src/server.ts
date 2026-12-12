@@ -104,6 +104,7 @@ function inspectionTurn(id:string,text:string,c:any){
   }
   return undefined;
 }
+function appendResponse(current:string|undefined,next:string){return current?(current+' '+next):next;}
 function decisionReply(d:any){
   if(d.action==='accept')return 'That offer is within the seller-approved range. I can move forward with it.';
   if(d.action==='counter')return 'The seller can counter at NGN '+Number(d.counterOffer).toLocaleString()+'. Would that work for you?';
@@ -125,18 +126,18 @@ async function processVoiceTurn(id:string,text:string,language?:string,onProgres
   const spokenPhone=phoneFrom(text);
   if(spokenPhone&&handoff){handoff={...handoff,to:spokenPhone,consentRequested:true};conversations.setWhatsAppHandoff(id,handoff);}
   if(asksWhatsApp&&!handoff){
-    if(!c.vehicleId)response='Which vehicle are you interested in? I will find it first, then I can send its photos and details to WhatsApp.';
-    else{handoff={vehicleId:c.vehicleId,to:spokenPhone,consentRequested:!!spokenPhone};conversations.setWhatsAppHandoff(id,handoff);response=spokenPhone?'May I send the vehicle photos and details to '+spokenPhone+' on WhatsApp?':'Sure. What WhatsApp number should I send the vehicle photos and details to?';}
+    if(!c.vehicleId)response=appendResponse(response,'Which vehicle are you interested in? I will find it first, then I can send its photos and details to WhatsApp.');
+    else{handoff={vehicleId:c.vehicleId,to:spokenPhone,consentRequested:!!spokenPhone};conversations.setWhatsAppHandoff(id,handoff);response=appendResponse(response,spokenPhone?'May I send the vehicle photos and details to '+spokenPhone+' on WhatsApp?':'Sure. What WhatsApp number should I send the vehicle photos and details to?');}
   }else if(handoff){
-    if(isNo(text)){conversations.setWhatsAppHandoff(id,undefined);response='No problem. I will not send anything. We can continue here.';}
-    else if(!handoff.to)response='Please say the WhatsApp number, including the country code.';
+    if(isNo(text)){conversations.setWhatsAppHandoff(id,undefined);response=appendResponse(response,'No problem. I will not send anything. We can continue here.');}
+    else if(!handoff.to)response=appendResponse(response,'Please say the WhatsApp number, including the country code.');
     else if(handoff.consentRequested&&isYes(text)){
       try{
         onProgress?.('I will send the vehicle details to WhatsApp now. We can keep talking while it goes through.');conversations.setWhatsAppHandoff(id,{...handoff,consentedAt:now()});const sent=await sendWhatsApp({conversationId:id,vehicleId:handoff.vehicleId,to:handoff.to,consent:true});
         action={type:'whatsapp',result:sent};conversations.append(id,{id:randomUUID(),role:'system',text:'WhatsApp message submitted with status: '+sent.status+'. SID: '+(sent.sid||'demo'),channel:'system',createdAt:now()});conversations.setWhatsAppHandoff(id,undefined);
-        response=sent.status==='demo_queued'?'The local demo prepared the WhatsApp handoff. A real message will be sent when Twilio WhatsApp is connected. We can keep talking.':'I have submitted the vehicle details to WhatsApp. The current message status is '+sent.status+'. We can keep talking while it is processed.';
+        response=appendResponse(response,sent.status==='demo_queued'?'The local demo prepared the WhatsApp handoff. A real message will be sent when Twilio WhatsApp is connected. We can keep talking.':'I have submitted the vehicle details to WhatsApp. The current message status is '+sent.status+'. We can keep talking while it is processed.');
       }catch(e){response='I could not send that WhatsApp message: '+(e instanceof Error?e.message:'provider error')+'. The call is still active, and we can try again.';}
-    }else if(handoff.consentRequested)response='Just to confirm, may I send the vehicle photos and details to that WhatsApp number?';
+    }else if(handoff.consentRequested)response=appendResponse(response,'Just to confirm, may I send the vehicle photos and details to that WhatsApp number?');
   }
   if(!response)response=inspectionTurn(id,text,c);
   if(!response)response=await agent.respond(text,contextFor(id,language));
@@ -157,13 +158,13 @@ async function processDemoTurn(input:{conversationId:string;text:string;whatsapp
   const asksWhatsApp=intent.kind==='send_whatsapp'||/\bwhats?\s*app\b/i.test(input.text);
   let handoff=c.whatsappHandoff;
   if(asksWhatsApp||handoff){
-    if(!c.vehicleId)response='Which vehicle are you interested in? I will find it first, then I can send its photos and details to WhatsApp.';
-    else if(handoff&&isNo(input.text)){conversations.setWhatsAppHandoff(c.id,undefined);response='No problem. I will not send anything. We can continue here.';}
+    if(!c.vehicleId)response=appendResponse(response,'Which vehicle are you interested in? I will find it first, then I can send its photos and details to WhatsApp.');
+    else if(handoff&&isNo(input.text)){conversations.setWhatsAppHandoff(c.id,undefined);response=appendResponse(response,'No problem. I will not send anything. We can continue here.');}
     else if(input.whatsapp&&input.consent){
       try{
         conversations.setWhatsAppHandoff(c.id,{vehicleId:c.vehicleId,to:input.whatsapp,consentRequested:true,consentedAt:now()});const sent=await sendWhatsApp({conversationId:c.id,vehicleId:c.vehicleId,to:input.whatsapp,consent:true});
         action={type:'whatsapp',result:sent};conversations.append(c.id,{id:randomUUID(),role:'system',text:'WhatsApp message submitted with status: '+sent.status+'. SID: '+(sent.sid||'demo'),channel:'system',createdAt:now()});conversations.setWhatsAppHandoff(c.id,undefined);
-        response=sent.status==='demo_queued'?'The local demo prepared the WhatsApp handoff. Connect a Twilio WhatsApp sender to deliver it for real.':'I have submitted the vehicle details to WhatsApp. Current status: '+sent.status+'. The conversation remains open.';
+        response=appendResponse(response,sent.status==='demo_queued'?'The local demo prepared the WhatsApp handoff. Connect a Twilio WhatsApp sender to deliver it for real.':'I have submitted the vehicle details to WhatsApp. Current status: '+sent.status+'. The conversation remains open.');
       }catch(e){response=e instanceof Error?e.message:'WhatsApp send failed.';}
     }else if(handoff?.to&&handoff.consentRequested&&isYes(input.text)){
       try{
@@ -173,12 +174,12 @@ async function processDemoTurn(input:{conversationId:string;text:string;whatsapp
       }catch(e){response=e instanceof Error?e.message:'WhatsApp send failed.';}
     }else if(input.whatsapp){
       conversations.setWhatsAppHandoff(c.id,{vehicleId:c.vehicleId,to:input.whatsapp,consentRequested:true});
-      response='May I send the vehicle photos and details to '+input.whatsapp+' on WhatsApp?';
+      response=appendResponse(response,'May I send the vehicle photos and details to '+input.whatsapp+' on WhatsApp?');
     }else if(handoff?.to){
-      response='May I send the vehicle photos and details to '+handoff.to+' on WhatsApp?';
+      response=appendResponse(response,'May I send the vehicle photos and details to '+handoff.to+' on WhatsApp?');
     }else{
       conversations.setWhatsAppHandoff(c.id,{vehicleId:c.vehicleId,consentRequested:false});
-      response='Sure. What WhatsApp number should I send the vehicle photos and details to?';
+      response=appendResponse(response,'Sure. What WhatsApp number should I send the vehicle photos and details to?');
     }
   }
   if(!response)response=inspectionTurn(c.id,input.text,c);
