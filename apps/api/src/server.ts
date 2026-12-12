@@ -110,7 +110,7 @@ function decisionReply(d:any){
   if(d.action==='escalate')return 'That offer needs the seller to review it. I can pass it along and have someone follow up.';
   return 'That offer is below the range I can approve automatically. Would you like to make another offer or speak with the seller?';
 }
-async function processVoiceTurn(id:string,text:string,language?:string){
+async function processVoiceTurn(id:string,text:string,language?:string,onProgress?:(text:string)=>void){
   const c=conversations.get(id);if(!c)throw new Error('Call session not found. Please reconnect the call.');
   conversations.append(id,{id:randomUUID(),role:'buyer',text,channel:'voice',createdAt:now()});
   const match=vehicleFrom(text);if(match)conversations.attachVehicle(id,match.id);
@@ -132,7 +132,7 @@ async function processVoiceTurn(id:string,text:string,language?:string){
     else if(!handoff.to)response='Please say the WhatsApp number, including the country code.';
     else if(handoff.consentRequested&&isYes(text)){
       try{
-        conversations.setWhatsAppHandoff(id,{...handoff,consentedAt:now()});const sent=await sendWhatsApp({conversationId:id,vehicleId:handoff.vehicleId,to:handoff.to,consent:true});
+        onProgress?.('I will send the vehicle details to WhatsApp now. We can keep talking while it goes through.');conversations.setWhatsAppHandoff(id,{...handoff,consentedAt:now()});const sent=await sendWhatsApp({conversationId:id,vehicleId:handoff.vehicleId,to:handoff.to,consent:true});
         action={type:'whatsapp',result:sent};conversations.append(id,{id:randomUUID(),role:'system',text:'WhatsApp message submitted with status: '+sent.status+'. SID: '+(sent.sid||'demo'),channel:'system',createdAt:now()});conversations.setWhatsAppHandoff(id,undefined);
         response=sent.status==='demo_queued'?'The local demo prepared the WhatsApp handoff. A real message will be sent when Twilio WhatsApp is connected. We can keep talking.':'I have submitted the vehicle details to WhatsApp. The current message status is '+sent.status+'. We can keep talking while it is processed.';
       }catch(e){response='I could not send that WhatsApp message: '+(e instanceof Error?e.message:'provider error')+'. The call is still active, and we can try again.';}
@@ -264,7 +264,7 @@ app.get('/twilio/relay',{websocket:true,preValidation:async(req:any,reply:any)=>
       const c=conversations.get(id);if(c)c.caller=caller;else conversations.create(id,caller);
       await conversations.flush();app.log.info({conversationId:id,connectionType:event.connectionType||'initial'},'Conversation Relay connected');return;
     }
-    if(event.type==='prompt'){if(event.last===false)return;const text=String(event.voicePrompt||event.text||'').trim();if(!text)return;const result=await processVoiceTurn(id,text,event.lang);speak(result.response);return;}
+    if(event.type==='prompt'){if(event.last===false)return;const text=String(event.voicePrompt||event.text||'').trim();if(!text)return;const result=await processVoiceTurn(id,text,event.lang,speak);speak(result.response);return;}
     if(event.type==='interrupt'){conversations.interruptLastAgentMessage(id,String(event.utteranceUntilInterrupt||''));await conversations.flush();return;}
     if(event.type==='error'){app.log.error({conversationId:id,description:event.description},'Conversation Relay error');return;}
     if(event.type==='dtmf'){app.log.info({conversationId:id,digit:event.digit},'Conversation Relay DTMF');}
