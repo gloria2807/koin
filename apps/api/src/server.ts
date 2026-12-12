@@ -273,6 +273,19 @@ app.post('/twilio/voice',async(req,reply)=>{
   const twiml='<?xml version="1.0" encoding="UTF-8"?><Response><Connect action="'+action+'" method="POST"><ConversationRelay url="'+wsBase+'/twilio/relay" welcomeGreeting="'+greeting+'"'+languageAttrs+' applicationReconnect="true" echoPromptFiltering="true" interruptible="speech" dtmfDetection="true"><Parameter name="conversationId" value="'+xml(id)+'"/></ConversationRelay></Connect></Response>';
   return reply.type('text/xml').send(twiml);
 });
+app.post('/twilio/voice/status',async(req,reply)=>{
+  if(!validTwilio(req))return reply.code(403).send('Invalid Twilio signature');
+  const body=req.body as any;const callSid=String(body?.CallSid||'');const status=String(body?.CallStatus||'').toLowerCase();
+  if(callSid&&['completed','busy','failed','no-answer','canceled'].includes(status)){
+    const id='CALL-'+callSid;let c=conversations.get(id);if(!c)c=conversations.create(id,body?.From||'unknown');
+    if(c.status!=='completed'){
+      conversations.finish(id,'completed');
+      conversations.append(id,{id:randomUUID(),role:'system',text:'Phone call ended with status: '+status+(body?.CallDuration?' after '+body.CallDuration+' seconds.':'.'),channel:'system',createdAt:now()});
+      await conversations.flush();
+    }
+  }
+  return reply.code(204).send();
+});
 app.post('/twilio/connect/action',async(req,reply)=>{
   if(!validTwilio(req))return reply.code(403).send('Invalid Twilio signature');
   const callSid=(req.body as any)?.CallSid;if(callSid){conversations.finish('CALL-'+callSid,'completed');await conversations.flush();}
