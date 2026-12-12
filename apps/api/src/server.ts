@@ -290,7 +290,7 @@ app.post('/twilio/whatsapp/inbound',async(req,reply)=>{
   let c=conversations.findByWhatsApp(from);if(!c)c=conversations.create('WA-'+(body?.MessageSid||randomUUID()),from);else conversations.reopen(c.id);
   conversations.append(c.id,{id:randomUUID(),role:'buyer',text,channel:'whatsapp',createdAt:now()});
   const match=vehicleFrom(text);if(match)conversations.attachVehicle(c.id,match.id);
-  const intent=classifyIntent(text);let response:string;
+  const intent=classifyIntent(text);let response:string|undefined;
   if((intent.kind==='offer'||(intent.amount&&/offer|pay|give|budget|price|cost|can do/i.test(text)))&&intent.amount&&c.vehicleId){const d=offer(intent.amount,c.vehicleId);if(d.action==='escalate')conversations.flagHuman(c.id,d.reason);conversations.append(c.id,{id:randomUUID(),role:'system',text:'Seller policy decision: '+d.action+'. '+d.reason+(d.counterOffer?(' Counter-offer: '+d.counterOffer+'.'):''),channel:'system',createdAt:now()});response=decisionReply(d);}
   if(intent.kind==='send_whatsapp'&&c.vehicleId){
     try{
@@ -302,7 +302,8 @@ app.post('/twilio/whatsapp/inbound',async(req,reply)=>{
     }catch(error){response=appendResponse(response,'I could not send the vehicle details right now. '+(error instanceof Error?error.message:'Please try again.'));}
   }else if(intent.kind==='send_whatsapp')response=appendResponse(response,'Which vehicle would you like me to send? Tell me the make or model and I will find it.');
   else if(!response)response=inspectionTurn(c.id,text,c)||await agent.respond(text,contextFor(c.id));
-  conversations.append(c.id,{id:randomUUID(),role:'agent',text,response,channel:'whatsapp',createdAt:now()});
+  if(!response)response='I could not complete that request just now. Please try again.';
+  conversations.append(c.id,{id:randomUUID(),role:'agent',text:response,channel:'whatsapp',createdAt:now()});
   try{const sent=await sendWhatsAppText(from,response);conversations.attachWhatsApp(c.id,from,sent.status,sent.sid);}
   catch(error){app.log.error({error,conversationId:c.id},'WhatsApp reply failed');conversations.append(c.id,{id:randomUUID(),role:'system',text:'WhatsApp reply could not be sent. The inbound message remains in the conversation history.',channel:'system',createdAt:now()});}
   await syncLead(c,'WhatsApp',intent.amount);await conversations.flush();return reply.type('text/xml').send('<Response/>');
