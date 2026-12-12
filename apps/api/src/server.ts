@@ -46,7 +46,14 @@ async function adminOnly(req:any,reply:any){
 }
 function vehicleFrom(text:string){
   const q=text.toLowerCase();
-  return vehicles.find(v=>v.status==='available'&&[v.make,v.model,(v.year+' '+v.make+' '+v.model)].some(s=>q.includes(s.toLowerCase())));
+  return vehicles.filter(v=>v.status==='available').map(v=>{
+    let score=0;
+    if(q.includes(v.make.toLowerCase()))score+=1;
+    if(q.includes(v.model.toLowerCase()))score+=4;
+    if(q.includes((v.year+' '+v.make+' '+v.model).toLowerCase()))score+=5;
+    if(v.trim&&q.includes(v.trim.toLowerCase()))score+=1;
+    return {vehicle:v,score};
+  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score)[0]?.vehicle;
 }
 function phoneFrom(text:string){
   const explicit=text.match(/\+\s*\d[\d\s().-]{7,}\d/);
