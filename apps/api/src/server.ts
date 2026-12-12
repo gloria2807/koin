@@ -51,8 +51,11 @@ function vehicleFrom(text:string){
 function phoneFrom(text:string){
   const explicit=text.match(/\+\s*\d[\d\s().-]{7,}\d/);
   if(explicit)return explicit[0].replace(/[^\d+]/g,'');
+  const lower=text.toLowerCase();
+  const cue=Math.max(lower.lastIndexOf('number'),lower.lastIndexOf('whatsapp'),lower.lastIndexOf('reach me'),lower.lastIndexOf('call me'));
+  const source=cue>=0?text.slice(cue):text;
   const words:Record<string,string>={zero:'0',oh:'0',one:'1',two:'2',three:'3',four:'4',five:'5',six:'6',seven:'7',eight:'8',nine:'9'};
-  const tokens=text.toLowerCase().match(/\b(?:zero|oh|one|two|three|four|five|six|seven|eight|nine|\d{1,15})\b/g)||[];
+  const tokens=source.toLowerCase().match(/\b(?:zero|oh|one|two|three|four|five|six|seven|eight|nine|\d{1,15})\b/g)||[];
   let digits=tokens.map(token=>words[token]??token).join('');
   if(digits.length===11&&digits.startsWith('0'))digits='234'+digits.slice(1);
   else if(digits.length===10)digits='234'+digits;
