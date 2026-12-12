@@ -10,19 +10,19 @@ export default function Calls(){
   const [id,setId]=useState('');const [msgs,setMsgs]=useState<Msg[]>([]);const [text,setText]=useState('');
   const [whatsapp,setWhatsapp]=useState('');const [consent,setConsent]=useState(false);const [busy,setBusy]=useState(false);
   const [toast,setToast]=useState('');const [micOn,setMicOn]=useState(false);
-  const recognition=useRef<any>(null);const micOnRef=useRef(false);const whatsappRef=useRef('');const consentRef=useRef(false);
+  const recognition=useRef<any>(null);const micOnRef=useRef(false);const busyRef=useRef(false);const whatsappRef=useRef('');const consentRef=useRef(false);
   useEffect(()=>{whatsappRef.current=whatsapp},[whatsapp]);useEffect(()=>{consentRef.current=consent},[consent]);
-  function speak(value:string){if(typeof window==='undefined'||!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(value);utterance.lang='en-NG';utterance.rate=1;window.speechSynthesis.speak(utterance);}
+  function speak(value:string){if(typeof window==='undefined'||!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(value);utterance.lang='en-US';utterance.rate=1;window.speechSynthesis.speak(utterance);}
   async function start(){try{const c=await api<any>('/api/demo/conversation',{method:'POST',body:JSON.stringify({caller:'+2348000000000'})});setId(c.id);setMsgs([{role:'agent',text:'Hello! Thanks for calling Koin Motors. What vehicle can I help you find today?'}]);setToast('Conversation started. You can type or use your microphone.');}catch(e:any){setToast(e.message)}}
   async function submitMessage(value:string){
-    if(!value.trim()||!id||busy)return;setMsgs(m=>[...m,{role:'buyer',text:value}]);setText('');setBusy(true);
+    if(!value.trim()||!id||busyRef.current)return;busyRef.current=true;setMsgs(m=>[...m,{role:'buyer',text:value}]);setText('');setBusy(true);
     try{
       const result=await api<any>('/api/demo/message',{method:'POST',body:JSON.stringify({conversationId:id,text:value,whatsapp:whatsappRef.current||undefined,consent:consentRef.current})});
       setMsgs(m=>[...m,{role:'agent',text:result.response}]);speak(result.response);
       if(result.action?.type==='whatsapp')setToast('WhatsApp handoff: '+result.action.result.status+' · Call remains active.');
       else if(result.action?.type==='negotiation')setToast('Negotiation decision: '+result.action.decision.action+(result.action.decision.counterOffer?' · Counter '+result.action.decision.counterOffer.toLocaleString():''));
       else if(result.action?.type==='inventory_found')setToast('Inventory match: '+result.action.vehicle.year+' '+result.action.vehicle.make+' '+result.action.vehicle.model);
-    }catch(e:any){setToast(e.message)}finally{setBusy(false)}
+    }catch(e:any){setToast(e.message)}finally{busyRef.current=false;setBusy(false)}
   }
   function startMic(){
     const Speech=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition;
