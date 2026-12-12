@@ -16,6 +16,6 @@ For persistent local data, apply all SQL migrations in supabase/migrations and s
 
 For real Twilio calls, deploy the API to a public HTTPS/WSS host, set PUBLIC_API_URL and PUBLIC_WS_URL, enable Conversation Relay in Twilio, set TWILIO_CONVERSATION_RELAY_ENABLED=true and configure the number's Voice webhook to POST to /twilio/voice. Localhost is not reachable by Twilio.
 
-For WhatsApp delivery, configure a Twilio WhatsApp sender and set TWILIO_WHATSAPP_FROM. A normal Twilio phone number does not automatically become a WhatsApp sender. Sandbox recipients must join the Twilio Sandbox.
+For WhatsApp delivery, configure a Twilio WhatsApp sender and set TWILIO_WHATSAPP_FROM. Demo mode simulates sends by default; set TWILIO_LIVE_SEND=true only when you intentionally want a real message sent. A normal Twilio phone number does not automatically become a WhatsApp sender. Sandbox recipients must join the Twilio Sandbox.
 
 If Windows says scripts are disabled, use a normal PowerShell terminal with Corepack or run commands from Windows Terminal. Do not change the machine-wide execution policy just for this project.
