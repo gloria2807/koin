@@ -101,7 +101,7 @@ export async function configureTwilioNumber():Promise<{voiceConfigured:boolean;v
   const phone=process.env.TWILIO_PHONE_NUMBER;
   const autoVoice=process.env.TWILIO_AUTO_CONFIGURE_NUMBER!=='false';
   const messagingServiceSid=process.env.TWILIO_MESSAGING_SERVICE_SID;
-  if(!phone&&!messagingServiceSid)return {voiceConfigured:false,whatsappInboundConfigured:false};
+  if((!phone||!autoVoice)&&!messagingServiceSid)return {voiceConfigured:false,whatsappInboundConfigured:false};
   const base=(process.env.PUBLIC_API_URL||'').replace(/\/$/,'');
   if(!base){if(process.env.DEMO_MODE!=='false')return {voiceConfigured:false,whatsappInboundConfigured:false};throw new Error('PUBLIC_API_URL is required for automatic Twilio webhook configuration.');}
   const client=twilioClient();
