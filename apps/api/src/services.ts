@@ -103,7 +103,7 @@ export async function configureTwilioNumber(){
   const matches=await client.incomingPhoneNumbers.list({phoneNumber:phone,limit:1});
   const number=matches[0];
   if(!number)throw new Error('TWILIO_PHONE_NUMBER was not found in the configured Twilio account.');
-  const voiceUrl=process.env.PUBLIC_API_URL.replace(/\\/$/,'')+'/twilio/voice';
+  const voiceUrl=process.env.PUBLIC_API_URL.replace(/\/$/,'')+'/twilio/voice';
   await client.incomingPhoneNumbers(number.sid).update({voiceUrl,voiceMethod:'POST'});
   return {configured:true,voiceUrl};
 }
