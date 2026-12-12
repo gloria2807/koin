@@ -1,7 +1,7 @@
 import { z } from 'zod';
 export const VehicleSchema=z.object({id:z.string(),make:z.string(),model:z.string(),year:z.number().int(),trim:z.string().default(''),price:z.number().positive(),currency:z.string().default('NGN'),minimumPrice:z.number().positive().optional(),status:z.enum(['available','reserved','sold']),mileageKm:z.number().nonnegative(),transmission:z.string(),fuel:z.string(),color:z.string(),description:z.string(),imageUrl:z.string().url().optional(),features:z.array(z.string()).default([])});
 export type Vehicle=z.infer<typeof VehicleSchema>;
-export const LeadSchema=z.object({id:z.string(),name:z.string(),phone:z.string(),whatsapp:z.string().optional(),budget:z.number().optional(),interest:z.string(),stage:z.enum(['new','contacted','qualified','inspection','won','lost']),source:z.string(),lastContactAt:z.string(),notes:z.string().default('')});
+export const LeadSchema=z.object({id:z.string(),name:z.string(),phone:z.string(),whatsapp:z.string().optional(),budget:z.number().optional(),interest:z.string(),stage:z.enum(['new','contacted','qualified','inspection','won','lost']),source:z.string(),lastContactAt:z.string(),notes:z.string().default(''),conversationId:z.string().optional()});
 export type Lead=z.infer<typeof LeadSchema>;
 export const NegotiationPolicySchema=z.object({vehicleId:z.string(),askingPrice:z.number().positive(),minimumPrice:z.number().positive(),autoAcceptAt:z.number().positive(),counterStep:z.number().positive(),requiresApprovalBelow:z.number().positive()});
 export type NegotiationPolicy=z.infer<typeof NegotiationPolicySchema>;
@@ -11,4 +11,7 @@ export const MessageRequestSchema=z.object({conversationId:z.string(),vehicleId:
 export type MessageRequest=z.infer<typeof MessageRequestSchema>;
 export type NegotiationDecision={action:'accept'|'counter'|'reject'|'escalate';offer:number;counterOffer?:number;reason:string;requiresHuman:boolean};
 export type ConversationMessage={id:string;role:'buyer'|'agent'|'system';text:string;channel:'voice'|'whatsapp'|'system';createdAt:string};
-export type Conversation={id:string;caller:string;buyerName?:string;status:'active'|'completed'|'needs_human';startedAt:string;vehicleId?:string;messages:ConversationMessage[];whatsapp?:{to:string;status:string;sid?:string}};
+export type WhatsAppHandoff={vehicleId:string;to?:string;consentRequested:boolean;consentedAt?:string;status?:string;sid?:string};
+export type InspectionRequest={status:'collecting_time'|'requested'|'confirmed'|'declined';createdAt:string;requestedTime?:string;confirmedAt?:string};
+export type HumanEscalation={status:'pending'|'resolved';reason:string;createdAt:string;resolvedAt?:string};
+export type Conversation={id:string;caller:string;buyerName?:string;status:'active'|'completed'|'needs_human';startedAt:string;endedAt?:string;vehicleId?:string;messages:ConversationMessage[];whatsapp?:{to:string;status:string;sid?:string};whatsappMessages?:Array<{to:string;status:string;sid?:string;createdAt:string;consentedAt?:string;purpose?:string}>;whatsappHandoff?:WhatsAppHandoff;inspectionRequest?:InspectionRequest;escalation?:HumanEscalation};
