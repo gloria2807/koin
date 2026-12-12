@@ -94,7 +94,7 @@ export async function sendWhatsAppText(toRaw:string,body:string){
   const message=await twilioClient().messages.create({from:whatsappFrom(),to:`whatsapp:${to}`,body,...(callback?{statusCallback:callback}:{})});
   return {status:message.status||'queued',sid:message.sid,to};
 }
-export async function configureTwilioNumber(){
+export async function configureTwilioNumber():Promise<{configured:boolean;voiceUrl?:string}>{
   if(process.env.TWILIO_AUTO_CONFIGURE_NUMBER==='false')return {configured:false};
   const phone=process.env.TWILIO_PHONE_NUMBER;
   if(!phone){if(process.env.DEMO_MODE==='false')throw new Error('Set TWILIO_PHONE_NUMBER or configure the Twilio Voice webhook manually and disable auto-configuration.');return {configured:false};}
