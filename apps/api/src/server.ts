@@ -26,11 +26,11 @@ function webhookUrl(req:any,isWs=false){
   if(isWs){const base=publicWs||(publicApi?publicApi.replace(/^https:/,'wss:').replace(/^http:/,'ws:'):'');return base?base+path:'wss://'+req.headers.host+path;}
   return publicApi?publicApi+path:(req.headers['x-forwarded-proto']||'https')+'://'+(req.headers['x-forwarded-host']||req.headers.host)+path;
 }
-function validTwilio(req:any,isWs=false){
+function validTwilio(req:any,isWs=false,canonicalUrl?:string){
   if(process.env.TWILIO_WEBHOOK_VALIDATE==='false')return true;
   const token=process.env.TWILIO_AUTH_TOKEN,signature=req.headers['x-twilio-signature'];
   if(!token||!signature)return false;
-  return twilio.validateRequest(token,String(signature),webhookUrl(req,isWs),isWs?{}:(req.body||{}));
+  return twilio.validateRequest(token,String(signature),canonicalUrl||webhookUrl(req,isWs),isWs?{}:(req.body||{}));
 }
 async function adminOnly(req:any,reply:any){
   const header=String(req.headers.authorization||'');
@@ -298,7 +298,7 @@ app.post('/twilio/whatsapp/inbound',async(req,reply)=>{
   await syncLead(c,'WhatsApp',intent.amount);await conversations.flush();return reply.type('text/xml').send('<Response/>');
 });
 app.post('/twilio/whatsapp/status',async(req,reply)=>{
-  if(!validTwilio(req))return reply.code(403).send('Invalid Twilio signature');
+  if(!validTwilio(req,false,process.env.TWILIO_STATUS_CALLBACK_URL))return reply.code(403).send('Invalid Twilio signature');
   const body=req.body as any,sid=String(body?.MessageSid||body?.SmsSid||''),status=String(body?.EventType||body?.MessageStatus||body?.SmsStatus||'unknown').toLowerCase();
   const updated=sid?conversations.updateDelivery(sid,status):undefined;if(updated)conversations.append(updated.id,{id:randomUUID(),role:'system',text:'WhatsApp delivery update: '+status+'. SID: '+sid,channel:'system',createdAt:now()});await conversations.flush();
   return {received:true,status,conversationId:updated?.id};
