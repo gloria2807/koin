@@ -50,6 +50,8 @@ function vehicleFrom(text:string){
     let score=0;
     if(q.includes(v.make.toLowerCase()))score+=1;
     if(q.includes(v.model.toLowerCase()))score+=4;
+    if(q.includes(String(v.year)))score+=1;
+    if(q.includes(v.color.toLowerCase()))score+=1;
     if(q.includes((v.year+' '+v.make+' '+v.model).toLowerCase()))score+=5;
     if(v.trim&&q.includes(v.trim.toLowerCase()))score+=1;
     return {vehicle:v,score};
