@@ -1,84 +1,85 @@
 # Koin
 
-**A voice sales agent that can move a deal forward, within the seller's rules.** Koin answers buyer calls, searches real dealership inventory, handles bounded negotiations, captures leads and can send vehicle details to WhatsApp while the phone call continues.
+**A voice sales agent that moves vehicle enquiries forward while respecting seller rules.** Koin answers buyer calls, searches dealership inventory, handles bounded negotiations, captures leads and sends vehicle details to WhatsApp without ending the phone call.
 
 ## What's included
 
-- `apps/web`: Next.js seller command center with overview, inventory, negotiation policies, leads, calls, activity and agent configuration.
-- `apps/api`: Fastify API, Twilio Voice webhooks, Conversation Relay WebSocket endpoint, Gemini agent adapter, deterministic negotiation engine and WhatsApp media messaging.
-- `packages/contracts`: shared Zod schemas and domain types.
-- `packages/negotiation`: deterministic offer evaluation. The model never decides whether an offer is financially authorized.
-- `packages/agent-core`: tool-oriented sales agent with a safe deterministic fallback.
-- `packages/channel-orchestrator`: shared conversation context and channel handoff.
-- `packages/database`: Supabase client and typed repository boundary.
-- `supabase/migrations`: PostgreSQL schema, constraints, indexes and RLS policies.
-- `docs`: architecture, security, voice, WhatsApp, deployment and demo runbook.
+- Next.js seller workspace with inventory, leads, calls, conversations, negotiation rules, analytics and activity history.
+- Fastify API with admin sign-in, Twilio Voice webhooks, Conversation Relay WebSocket, WhatsApp inbound/outbound messaging and status callbacks.
+- Gemini sales agent with multi-turn conversation context and a deterministic fallback.
+- Server-side negotiation engine. The model never approves offers or sees private seller minimum prices.
+- Shared conversation sessions across voice and WhatsApp, with Supabase persistence when configured.
+- Browser microphone simulator using Web Speech API where supported. This is a local voice test, not a PSTN call.
 
 ## Requirements
 
-- Node.js 20.11+ (22 LTS recommended)
+- Node.js 22 LTS
 - pnpm 9+
-- Optional: Twilio account with a voice-capable number and Conversation Relay enabled; Gemini API key; Twilio WhatsApp sender or Sandbox; Supabase project.
+- Admin email, password and 32+ character JWT secret
+- Gemini API key for model-generated responses
+- Supabase project for durable production storage
+- Twilio account with Conversation Relay enabled and a WhatsApp sender for real calls and messaging
 
 ## Run locally
 
-```bash
-corepack enable
-pnpm install
-cp .env.example .env  # PowerShell: Copy-Item .env.example .env
-pnpm dev
-```
+PowerShell:
 
-Open the web app at `http://localhost:3000` and API health at `http://localhost:4000/health`. The app starts in **demo mode** with seeded dealership data. No external credentials are needed for the dashboard, inventory, leads, negotiation simulator or local demo call flow.
+    corepack enable
+    pnpm install
+    Copy-Item .env.example .env
+    pnpm dev
 
-The web app uses `NEXT_PUBLIC_API_URL` (defaults to `http://localhost:4000`). If you want to set it explicitly, add it to `.env`.
+Fill KOIN_ADMIN_EMAIL, KOIN_ADMIN_PASSWORD and JWT_SECRET in the API environment before starting. Open http://localhost:3000 and sign in. API health is available at http://localhost:4000/health.
 
-## Enable Gemini
+Demo mode defaults to true. Without Supabase, the local server uses seeded in-memory business data and conversation sessions. Without Twilio WhatsApp credentials, the simulator records a demo handoff but does not deliver a real message. Set GEMINI_API_KEY to use Gemini instead of the deterministic fallback.
 
-Set `GEMINI_API_KEY` and optionally `GEMINI_MODEL`. The agent uses Gemini for natural language understanding and response generation. Tool execution and offer approval remain deterministic server-side operations. Without a key, Koin uses a safe demo response engine.
+## Enable persistent storage
 
-## Connect Twilio Voice
+Apply all migrations in order:
 
-1. Ensure `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_PHONE_NUMBER` are set.
-2. Deploy the API to a public HTTPS host with WebSocket support.
-3. Set the Twilio number's incoming Voice webhook to `POST https://YOUR_API_DOMAIN/twilio/voice`.
-4. Set `TWILIO_CONVERSATION_RELAY_ENABLED=true` and configure Conversation Relay for the account.
-5. The webhook returns TwiML that connects the call to `wss://YOUR_API_DOMAIN/twilio/relay`.
-6. Set `TWILIO_WEBHOOK_VALIDATE=true` in production. Twilio signature validation requires the exact public URL and auth token.
+1. supabase/migrations/0001_initial.sql
+2. supabase/migrations/0002_runtime_state.sql
+3. supabase/migrations/0003_lead_conversation_link.sql
 
-The Conversation Relay protocol can evolve. The adapter handles the documented setup/prompt/interrupt/DTMF event pattern and emits text tokens through the WebSocket. Validate against your account's current Twilio Console and docs before a live judging call.
+Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY on the API server only. When Supabase is configured, inventory, policies, leads and conversation sessions are restored and persisted.
+
+## Connect real Twilio calls
+
+1. Deploy the API to a public HTTPS host with WebSocket support.
+2. Set PUBLIC_API_URL and PUBLIC_WS_URL.
+3. Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_CONVERSATION_RELAY_ENABLED=true.
+4. Enable Conversation Relay and accept the required AI/ML addendum in the Twilio Console.
+5. Set the Twilio number's incoming Voice webhook to POST https://YOUR_API_DOMAIN/twilio/voice.
+6. Keep TWILIO_WEBHOOK_VALIDATE=true and test a real inbound call.
+
+The WebSocket endpoint validates Twilio signatures and uses application reconnect to restore the same conversation session after a temporary connection drop.
 
 ## Enable WhatsApp
 
-Set `TWILIO_STATUS_CALLBACK_URL` to `https://YOUR_API_DOMAIN/twilio/whatsapp/status` if you want provider delivery callbacks. Set `TWILIO_WHATSAPP_FROM` to your approved sender (or `whatsapp:+14155238886` for the Twilio Sandbox). The buyer must have opted in. Sandbox recipients must join your sandbox first. Koin asks for/validates the buyer's WhatsApp number instead of assuming the caller ID is WhatsApp-enabled. Set up your WhatsApp sender and templates as required by Meta/Twilio before production use.
+1. Connect an approved Twilio WhatsApp sender or use the Twilio Sandbox.
+2. Set TWILIO_WHATSAPP_FROM to the sender in whatsapp:+E164 format.
+3. Configure inbound messages to POST https://YOUR_API_DOMAIN/twilio/whatsapp/inbound.
+4. Configure the delivery status callback to POST https://YOUR_API_DOMAIN/twilio/whatsapp/status, or let Koin derive it from PUBLIC_API_URL.
+5. Ensure the recipient has opted in. Sandbox recipients must join the sandbox.
 
-During a call, the agent can invoke `send_inventory_to_whatsapp`. This sends the selected vehicle's approved image and details through Twilio's Messages API, associates the delivery with the same conversation ID, and lets the call continue. The app records queued/sent/failed status; final delivery/read receipts depend on the messaging callback configuration.
+Koin asks for the WhatsApp number and consent, sends the selected vehicle's public details and image, and keeps the voice call open. Provider status callbacks distinguish queued, sent, delivered, read and failed messages.
 
-## Deployment
+## Language support
 
-A starter Render API service definition is included in `render.yaml`. Configure its secret environment variables in the Render dashboard. The Next.js web app can be deployed separately; set `NEXT_PUBLIC_API_URL` to the API origin. For Windows-specific commands, see `docs/LOCAL_SETUP_WINDOWS.md`.
-
-## Supabase
-
-Apply `supabase/migrations/0001_initial.sql` to a Supabase project. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` on the API server only. The current API includes a seeded in-memory repository for local development and hackathon demo resilience; the Supabase schema and adapter boundary are supplied for production persistence. Do not expose the service role key to the browser.
+The speech language and provider can be configured in the API environment. Twilio automatic language detection requires Deepgram transcription and ElevenLabs TTS. Support for Nigerian Pidgin, Yoruba, Igbo and Hausa depends on the speech providers enabled on the Twilio account and must be tested with real calls.
 
 ## Quality checks
 
-```bash
-pnpm typecheck
-pnpm test
-pnpm build
-```
+    pnpm typecheck
+    pnpm test
+    pnpm build
 
-## Security notes
+See docs/DEPLOYMENT.md and docs/VOICE_AND_WHATSAPP.md for complete setup.
 
-- Never commit `.env` or share Twilio Auth Tokens / Supabase service-role keys.
-- Keep seller reservation prices server-side. The browser and language model never receive them.
-- Validate Twilio signatures in production and use HTTPS/WSS.
-- Require buyer consent before WhatsApp messages; do not assume caller ID equals WhatsApp identity.
-- Treat AI output as untrusted. All inventory reads and business actions pass through validated server tools.
-- Add real seller authentication, tenant isolation and operational alerting before onboarding external dealerships. The included demo workspace is intentionally seeded and is not a production identity provider.
+## Current scope
+
+This runtime is configured for one dealership workspace. It is not yet a multi-tenant SaaS deployment. Production deployment still requires public hosting, applied Supabase migrations, Twilio Conversation Relay enablement and WhatsApp sender onboarding.
 
 ## License
 
-MIT. See `LICENSE`.
+MIT. See LICENSE.
