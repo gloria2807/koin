@@ -1,8 +1,20 @@
 import {describe,it,expect} from 'vitest';
-import {SalesAgent} from './index.js';
+import {SalesAgent,classifyIntent} from './index.js';
 
 const inventory=[{id:'camry-22',make:'Toyota',model:'Camry',year:2022,price:18500000,currency:'NGN',status:'available',description:'Black Toyota Camry',color:'Black',mileageKm:42000,transmission:'Automatic',features:['Reverse camera']}];
 
+describe('classifyIntent',()=>{
+  it('does not mistake a vehicle year for an offer amount',()=>{
+    expect(classifyIntent('Do you have a 2022 Camry?').kind).toBe('inventory_search');
+  });
+  it('extracts an offer amount expressed in millions',()=>{
+    expect(classifyIntent('I can pay 17 million').amount).toBe(17000000);
+  });
+  it('keeps the offer amount when the buyer also requests WhatsApp',()=>{
+    const intent=classifyIntent('I can pay 17 million and send me the pictures on WhatsApp');
+    expect(intent.kind).toBe('send_whatsapp');expect(intent.amount).toBe(17000000);
+  });
+});
 describe('SalesAgent conversation context',()=>{
   const agent=new SalesAgent();
   it('keeps the selected vehicle available for a follow-up question',async()=>{
