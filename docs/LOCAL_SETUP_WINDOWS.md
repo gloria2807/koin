@@ -14,7 +14,7 @@ For local demo mode, leave DEMO_MODE=true. The API uses seeded data and in-memor
 
 For persistent local data, apply all SQL migrations in supabase/migrations and set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in the API environment. Never place the service-role key in a NEXT_PUBLIC variable or commit .env.
 
-For real Twilio calls, deploy the API to a public HTTPS/WSS host, set PUBLIC_API_URL and PUBLIC_WS_URL, enable Conversation Relay in Twilio, set TWILIO_CONVERSATION_RELAY_ENABLED=true and configure the number's Voice webhook to POST to /twilio/voice. Localhost is not reachable by Twilio.
+For real Twilio calls, deploy the API to a public HTTPS/WSS host, set PUBLIC_API_URL and PUBLIC_WS_URL, enable Conversation Relay in Twilio, set TWILIO_CONVERSATION_RELAY_ENABLED=true and TWILIO_PHONE_NUMBER. Koin assigns the number's Voice webhook automatically unless TWILIO_AUTO_CONFIGURE_NUMBER=false. Localhost is not reachable by Twilio.
 
 For WhatsApp delivery, configure a Twilio WhatsApp sender and set TWILIO_WHATSAPP_FROM. Demo mode simulates sends by default; set TWILIO_LIVE_SEND=true only when you intentionally want a real message sent. A normal Twilio phone number does not automatically become a WhatsApp sender. Sandbox recipients must join the Twilio Sandbox.
 
