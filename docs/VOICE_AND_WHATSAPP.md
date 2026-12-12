@@ -1,19 +1,37 @@
-# Voice + WhatsApp
+# Voice and WhatsApp
 
-## Voice
+## Live phone calls
 
-Configure an incoming Twilio Voice webhook to `POST /twilio/voice`. The endpoint returns Conversation Relay TwiML and points the relay to `/twilio/relay` over secure WebSockets. Confirm the current Conversation Relay TwiML attributes and WebSocket event schema in the Twilio Console/docs for your account before launch; provider protocols can change.
+1. Deploy the Fastify API to a public host that supports HTTPS and WebSockets.
+2. Set PUBLIC_API_URL=https://api.example.com and PUBLIC_WS_URL=wss://api.example.com.
+3. Set the Twilio number's incoming Voice webhook to POST https://api.example.com/twilio/voice.
+4. Enable Conversation Relay for the Twilio account and accept Twilio's required AI/ML addendum.
+5. Set TWILIO_CONVERSATION_RELAY_ENABLED=true, TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN.
+6. Keep TWILIO_WEBHOOK_VALIDATE=true. Both the HTTP webhook and WebSocket handshake validate X-Twilio-Signature.
 
-## WhatsApp while the call continues
+The API returns Conversation Relay TwiML with application reconnect enabled. It passes the conversation ID as a custom parameter. On reconnect, Koin restores the same server-side session and continues with its transcript and buyer context. Partial prompts are ignored until the caller's turn is complete. Interrupt events remove the unheard portion of the agent's last reply from the stored transcript.
 
-- Keep one conversation ID for the entire call.
-- Ask for a WhatsApp number if it has not been confirmed. Do not assume the phone caller ID is the WhatsApp destination.
-- Obtain explicit consent to send the requested item.
-- Fetch item data from server inventory; send only approved photos, specs and public asking price.
-- Send via Twilio WhatsApp sender. For sandbox tests, the recipient must first join the sandbox. Production requires approved sender onboarding and applicable templates/policies.
-- Store the outbound message SID and status. Do not claim delivered until the provider callback confirms it.
-- Keep the voice WebSocket open while the messaging request runs. If messaging fails, explain and continue the call.
+The browser simulator can use the browser's Web Speech API for microphone input and spoken replies. It is a local microphone test, not a PSTN phone call. A real phone call requires the public Twilio webhook and WSS setup above.
+
+## WhatsApp handoff during a call
+
+- Koin asks for a WhatsApp number in international E.164 format. It does not assume the caller ID is the WhatsApp destination.
+- Koin asks for explicit consent before sending the requested vehicle.
+- The API reads the selected vehicle from inventory and sends only its public asking price, approved specifications and public image URL.
+- The phone WebSocket remains open while Twilio processes the WhatsApp message.
+- The initial Messages API status is recorded. Later callbacks update queued, sent, delivered, read, failed or undelivered status. Koin does not claim delivery merely because Twilio accepted the API request.
+- If sending fails, Koin explains the failure and continues the call.
+
+Configure the Twilio WhatsApp sender in TWILIO_WHATSAPP_FROM. For the Twilio Sandbox, use the sandbox sender and ensure every test recipient has joined the sandbox. A phone number with SMS/MMS capability is not automatically a WhatsApp sender.
+
+Set the WhatsApp inbound webhook to POST https://api.example.com/twilio/whatsapp/inbound. Set the status callback to POST https://api.example.com/twilio/whatsapp/status, or leave TWILIO_STATUS_CALLBACK_URL empty to use the API's default callback URL. Inbound WhatsApp replies are linked to the most recent conversation associated with that WhatsApp number and continue the same transcript.
+
+Production WhatsApp use requires an approved sender, recipient opt-in and any applicable templates or Meta/Twilio messaging requirements. Free-form replies may be restricted outside the customer service window.
+
+## Language configuration
+
+The default speech language is English (US). Set TWILIO_TRANSCRIPTION_LANGUAGE, TWILIO_TTS_LANGUAGE, and optional provider/voice settings to match the capabilities enabled on the Twilio account. Twilio automatic language detection (multi) requires Deepgram transcription and ElevenLabs TTS. Actual support for Nigerian Pidgin, Yoruba, Igbo and Hausa depends on the selected speech recognition and synthesis providers; do not assume every language is supported by the account.
 
 ## Important limits
 
-The local simulator demonstrates the same server-side action and shared session concept, but it is not a live audio call. Real phone calls require a publicly reachable WSS API, configured Twilio number and Conversation Relay availability. WhatsApp requires a separately enabled sender.
+Credentials do not create a public endpoint, enable Conversation Relay on a Twilio account, or onboard a WhatsApp sender. Those provider and deployment steps must be completed outside the codebase.
