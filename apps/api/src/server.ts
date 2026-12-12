@@ -207,7 +207,9 @@ app.post('/twilio/voice',async(req,reply)=>{
   if(!wsBase)return reply.code(503).send('Set PUBLIC_API_URL or PUBLIC_WS_URL to the public deployment.');
   const action=publicApi?publicApi+'/twilio/connect/action':'/twilio/connect/action';
   const greeting=xml(process.env.AGENT_GREETING||'Hello, thanks for calling Koin Motors. What vehicle are you interested in?');
-  const twiml='<?xml version="1.0" encoding="UTF-8"?><Response><Connect action="'+action+'" method="POST"><ConversationRelay url="'+wsBase+'/twilio/relay" welcomeGreeting="'+greeting+'" language="en-US" applicationReconnect="true" echoPromptFiltering="true" interruptible="speech" dtmfDetection="true"><Parameter name="conversationId" value="'+xml(id)+'"/></ConversationRelay></Connect></Response>';
+  const sttLanguage=process.env.TWILIO_TRANSCRIPTION_LANGUAGE||'en-US';const ttsLanguage=process.env.TWILIO_TTS_LANGUAGE||sttLanguage;
+  const languageAttrs=' transcriptionLanguage="'+xml(sttLanguage)+'" ttsLanguage="'+xml(ttsLanguage)+'"'+(process.env.TWILIO_TRANSCRIPTION_PROVIDER?' transcriptionProvider="'+xml(process.env.TWILIO_TRANSCRIPTION_PROVIDER)+'"':'')+(process.env.TWILIO_TTS_PROVIDER?' ttsProvider="'+xml(process.env.TWILIO_TTS_PROVIDER)+'"':'')+(process.env.TWILIO_SPEECH_MODEL?' speechModel="'+xml(process.env.TWILIO_SPEECH_MODEL)+'"':'')+(process.env.TWILIO_VOICE?' voice="'+xml(process.env.TWILIO_VOICE)+'"':'');
+  const twiml='<?xml version="1.0" encoding="UTF-8"?><Response><Connect action="'+action+'" method="POST"><ConversationRelay url="'+wsBase+'/twilio/relay" welcomeGreeting="'+greeting+'"'+languageAttrs+' applicationReconnect="true" echoPromptFiltering="true" interruptible="speech" dtmfDetection="true"><Parameter name="conversationId" value="'+xml(id)+'"/></ConversationRelay></Connect></Response>';
   return reply.type('text/xml').send(twiml);
 });
 app.post('/twilio/connect/action',async(req,reply)=>{
@@ -263,6 +265,7 @@ if(!demoMode){
   if(!process.env.GEMINI_API_KEY)throw new Error('Production mode requires GEMINI_API_KEY.');
   if(!isDatabaseConnected())throw new Error('Production mode requires Supabase credentials.');
   if(!process.env.TWILIO_ACCOUNT_SID||!process.env.TWILIO_AUTH_TOKEN||!process.env.TWILIO_WHATSAPP_FROM||!publicApi.startsWith('https://')||!publicWs.startsWith('wss://')||process.env.TWILIO_CONVERSATION_RELAY_ENABLED!=='true'||process.env.TWILIO_WEBHOOK_VALIDATE==='false')throw new Error('Production mode requires Twilio credentials, a WhatsApp sender, public HTTPS/WSS URLs, Conversation Relay enabled and webhook signature validation.');
+  if(process.env.TWILIO_TRANSCRIPTION_LANGUAGE==='multi'&&(process.env.TWILIO_TRANSCRIPTION_PROVIDER!=='Deepgram'||process.env.TWILIO_TTS_PROVIDER!=='ElevenLabs'))throw new Error('Conversation Relay multi-language detection requires Deepgram transcription and ElevenLabs text-to-speech.');
 }
 await initializeServices();
 await app.listen({port,host:process.env.HOST||'0.0.0.0'});
