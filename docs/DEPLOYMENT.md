@@ -32,6 +32,7 @@ Required live voice and WhatsApp:
 - TWILIO_WHATSAPP_FROM
 - TWILIO_WHATSAPP_CONTENT_SID (approved media template)
 - TWILIO_WHATSAPP_TEXT_CONTENT_SID (approved text template)
+- TWILIO_WHATSAPP_MEDIA_BASE_URL (public HTTPS prefix for inventory images)
 - PUBLIC_API_URL=https://...
 - PUBLIC_WS_URL=wss://...
 - TWILIO_WEBHOOK_VALIDATE=true
