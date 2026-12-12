@@ -7,6 +7,12 @@ describe('classifyIntent',()=>{
   it('does not mistake a vehicle year for an offer amount',()=>{
     expect(classifyIntent('Do you have a 2022 Camry?').kind).toBe('inventory_search');
   });
+  it('does not mistake the model year in a price question for an offer',()=>{
+    expect(classifyIntent('What is the price of a 2022 Camry?').amount).toBeUndefined();
+  });
+  it('extracts a quoted price when the amount follows the word price',()=>{
+    expect(classifyIntent('The price is 17 million').amount).toBe(17000000);
+  });
   it('extracts an offer amount expressed in millions',()=>{
     expect(classifyIntent('I can pay 17 million').amount).toBe(17000000);
   });
