@@ -61,7 +61,7 @@ async function syncLead(c:any,source:string,budget?:number){
     if(c.whatsapp?.to)lead.whatsapp=c.whatsapp.to;if(source==='WhatsApp')lead.source='Phone + WhatsApp';
   }
   if(budget&&budget>0)lead.budget=budget;
-  if(c.inspectionRequest?.status==='requested'||c.inspectionRequest?.status==='confirmed'){lead.stage='inspection';const note='Inspection requested: '+(c.inspectionRequest.requestedTime||'time to be confirmed')+'.';if(!lead.notes.includes(note))lead.notes=(lead.notes+' '+note).trim();}
+  if(c.inspectionRequest?.status==='requested'||c.inspectionRequest?.status==='confirmed'){lead.stage='inspection';const note='Inspection requested: '+(c.inspectionRequest.requestedTime||'time to be confirmed')+'.';if(!lead.notes.includes(note))lead.notes=(lead.notes+' '+note).trim();}else if(c.inspectionRequest?.status==='declined'&&lead.stage==='inspection')lead.stage='qualified';
   if(c.escalation?.status==='pending'){const note='Seller review required: '+c.escalation.reason;if(!lead.notes.includes(note))lead.notes=(lead.notes+' '+note).trim();}
   if(c.whatsapp?.to)lead.whatsapp=c.whatsapp.to;
   await persistBusinessState();
@@ -143,7 +143,7 @@ async function processDemoTurn(input:{conversationId:string;text:string;whatsapp
   const intent=classifyIntent(input.text);let response:string|undefined,action:any;
   if(match)action={type:'inventory_found',vehicle:{id:match.id,make:match.make,model:match.model,year:match.year,price:match.price}};
   if(intent.kind==='offer'&&intent.amount&&c.vehicleId){
-    const d=offer(intent.amount,c.vehicleId);if(d.action==='escalate')conversations.flagHuman(c.id,d.reason);
+    const d=offer(intent.amount,c.vehicleId);if(d.action==='escalate')conversations.flagHuman(c.id,d.reason);if(d.action==='escalate')conversations.flagHuman(c.id,d.reason);
     conversations.append(c.id,{id:randomUUID(),role:'system',text:'Seller policy decision: '+d.action+'. '+d.reason+(d.counterOffer?(' Counter-offer: '+d.counterOffer+'.'):''),channel:'system',createdAt:now()});
     action={type:'negotiation',decision:d};response=decisionReply(d);
   }
