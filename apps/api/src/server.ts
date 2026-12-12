@@ -115,7 +115,7 @@ async function processVoiceTurn(id:string,text:string,language?:string,onProgres
   conversations.append(id,{id:randomUUID(),role:'buyer',text,channel:'voice',createdAt:now()});
   const match=vehicleFrom(text);if(match)conversations.attachVehicle(id,match.id);
   const intent=classifyIntent(text);let response:string|undefined,action:any;
-  if(intent.kind==='offer'&&intent.amount&&c.vehicleId){
+  if((intent.kind==='offer'||(intent.amount&&/offer|pay|give|budget|price|cost|can do/i.test(text)))&&intent.amount&&c.vehicleId){
     const d=offer(intent.amount,c.vehicleId);if(d.action==='escalate')conversations.flagHuman(id,d.reason);
     conversations.append(id,{id:randomUUID(),role:'system',text:'Seller policy decision: '+d.action+'. '+d.reason+(d.counterOffer?(' Counter-offer: '+d.counterOffer+'.'):''),channel:'system',createdAt:now()});
     action={type:'negotiation',decision:d};response=decisionReply(d);
@@ -149,7 +149,7 @@ async function processDemoTurn(input:{conversationId:string;text:string;whatsapp
   const match=vehicleFrom(input.text);if(match)conversations.attachVehicle(c.id,match.id);
   const intent=classifyIntent(input.text);let response:string|undefined,action:any;
   if(match)action={type:'inventory_found',vehicle:{id:match.id,make:match.make,model:match.model,year:match.year,price:match.price}};
-  if(intent.kind==='offer'&&intent.amount&&c.vehicleId){
+  if((intent.kind==='offer'||(intent.amount&&/offer|pay|give|budget|price|cost|can do/i.test(input.text)))&&intent.amount&&c.vehicleId){
     const d=offer(intent.amount,c.vehicleId);if(d.action==='escalate')conversations.flagHuman(c.id,d.reason);if(d.action==='escalate')conversations.flagHuman(c.id,d.reason);
     conversations.append(c.id,{id:randomUUID(),role:'system',text:'Seller policy decision: '+d.action+'. '+d.reason+(d.counterOffer?(' Counter-offer: '+d.counterOffer+'.'):''),channel:'system',createdAt:now()});
     action={type:'negotiation',decision:d};response=decisionReply(d);
@@ -280,7 +280,7 @@ app.post('/twilio/whatsapp/inbound',async(req,reply)=>{
   conversations.append(c.id,{id:randomUUID(),role:'buyer',text,channel:'whatsapp',createdAt:now()});
   const match=vehicleFrom(text);if(match)conversations.attachVehicle(c.id,match.id);
   const intent=classifyIntent(text);let response:string;
-  if(intent.kind==='offer'&&intent.amount&&c.vehicleId){const d=offer(intent.amount,c.vehicleId);if(d.action==='escalate')conversations.flagHuman(c.id,d.reason);conversations.append(c.id,{id:randomUUID(),role:'system',text:'Seller policy decision: '+d.action+'. '+d.reason+(d.counterOffer?(' Counter-offer: '+d.counterOffer+'.'):''),channel:'system',createdAt:now()});response=decisionReply(d);}
+  if((intent.kind==='offer'||(intent.amount&&/offer|pay|give|budget|price|cost|can do/i.test(text)))&&intent.amount&&c.vehicleId){const d=offer(intent.amount,c.vehicleId);if(d.action==='escalate')conversations.flagHuman(c.id,d.reason);conversations.append(c.id,{id:randomUUID(),role:'system',text:'Seller policy decision: '+d.action+'. '+d.reason+(d.counterOffer?(' Counter-offer: '+d.counterOffer+'.'):''),channel:'system',createdAt:now()});response=decisionReply(d);}
   else if(intent.kind==='send_whatsapp'&&c.vehicleId){
     try{
       conversations.setWhatsAppHandoff(c.id,{vehicleId:c.vehicleId,to:from,consentRequested:true,consentedAt:now()});
