@@ -7,7 +7,7 @@ function safeEqual(a:string,b:string){
   return left.length===right.length&&timingSafeEqual(left,right);
 }
 export function adminCredentialsConfigured(){
-  return !!(process.env.KOIN_ADMIN_EMAIL&&process.env.KOIN_ADMIN_PASSWORD&&process.env.JWT_SECRET);
+  return !!(process.env.KOIN_ADMIN_EMAIL&&process.env.KOIN_ADMIN_PASSWORD&&process.env.JWT_SECRET&&process.env.JWT_SECRET.length>=32);
 }
 export function authenticateAdmin(email:string,password:string){
   const expectedEmail=process.env.KOIN_ADMIN_EMAIL||'';
