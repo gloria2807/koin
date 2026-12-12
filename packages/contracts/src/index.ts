@@ -11,4 +11,5 @@ export const MessageRequestSchema=z.object({conversationId:z.string(),vehicleId:
 export type MessageRequest=z.infer<typeof MessageRequestSchema>;
 export type NegotiationDecision={action:'accept'|'counter'|'reject'|'escalate';offer:number;counterOffer?:number;reason:string;requiresHuman:boolean};
 export type ConversationMessage={id:string;role:'buyer'|'agent'|'system';text:string;channel:'voice'|'whatsapp'|'system';createdAt:string};
-export type Conversation={id:string;caller:string;buyerName?:string;status:'active'|'completed'|'needs_human';startedAt:string;vehicleId?:string;messages:ConversationMessage[];whatsapp?:{to:string;status:string;sid?:string}};
+export type WhatsAppHandoff={vehicleId:string;to?:string;consentRequested:boolean;consentedAt?:string;status?:string;sid?:string};
+export type Conversation={id:string;caller:string;buyerName?:string;status:'active'|'completed'|'needs_human';startedAt:string;endedAt?:string;vehicleId?:string;messages:ConversationMessage[];whatsapp?:{to:string;status:string;sid?:string};whatsappHandoff?:WhatsAppHandoff};
