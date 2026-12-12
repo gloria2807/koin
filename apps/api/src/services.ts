@@ -114,7 +114,7 @@ export async function configureTwilioNumber():Promise<{voiceConfigured:boolean;v
   }
   let whatsappInboundConfigured=false;
   if(messagingServiceSid){
-    await client.messaging.v1.services(messagingServiceSid).update({inboundRequestUrl:base+'/twilio/whatsapp/inbound',inboundMethod:'POST'});
+    await client.messaging.v1.services(messagingServiceSid).update({inboundRequestUrl:base+'/twilio/whatsapp/inbound',inboundMethod:'POST',useInboundWebhookOnNumber:false});
     whatsappInboundConfigured=true;
   }
   return {voiceConfigured,voiceUrl,whatsappInboundConfigured};
