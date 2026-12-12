@@ -36,7 +36,7 @@ export default function Calls(){
     try{instance.start();setToast('Microphone is on. Speak naturally to Koin.')}catch{setToast('Could not start microphone recognition.')}
   }
   function stopMic(){micOnRef.current=false;setMicOn(false);try{recognition.current?.stop()}catch{}recognition.current=null;}
-  async function end(){const currentId=id;stopMic();window.speechSynthesis?.cancel();if(currentId){try{await api('/api/conversations/'+currentId+'/complete',{method:'POST'});setToast('Conversation ended and saved to history.');}catch(e:any){setToast('The browser session ended, but the server could not save its completion: '+e.message);}}setId('');setMsgs([]);}
+  async function end(){if(busyRef.current){setToast('Wait for Koin to finish the current response before ending the session.');return;}const currentId=id;stopMic();window.speechSynthesis?.cancel();if(currentId){try{await api('/api/conversations/'+currentId+'/complete',{method:'POST'});setToast('Conversation ended and saved to history.');}catch(e:any){setToast('The browser session ended, but the server could not save its completion: '+e.message);}}setId('');setMsgs([]);}
   return <Shell><div className="content">
     <PageHead eyebrow="Voice operations" title="Live calls" sub="Test the conversation by typing or speaking through your browser microphone." action={<span className="tag gold">Browser voice simulator</span>}/>
     {toast&&<div className="toast">{toast}</div>}
