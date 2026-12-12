@@ -42,15 +42,15 @@ function vehicleFrom(text:string){
   return vehicles.find(v=>v.status==='available'&&[v.make,v.model,(v.year+' '+v.make+' '+v.model)].some(s=>q.includes(s.toLowerCase())));
 }
 function phoneFrom(text:string){
-  const m=text.match(/\\+\\s*\\d[\\d\\s().-]{7,}\\d/);if(!m)return undefined;
-  return m[0].replace(/[^\\d+]/g,'');
+  const m=text.match(/\+\s*\d[\d\s().-]{7,}\d/);if(!m)return undefined;
+  return m[0].replace(/[^\d+]/g,'');
 }
 const isYes=(s:string)=>/^(yes|yeah|yep|sure|okay|ok|please do|i agree|go ahead|that's fine)[.! ]*$/i.test(s.trim());
 const isNo=(s:string)=>/^(no|nope|don't|do not|cancel|not now)[.! ]*$/i.test(s.trim());
 
 async function syncLead(c:any,source:string,budget?:number){
   const phone=String(c.caller||'');
-  if(!/^\\+[1-9]\\d{7,14}$/.test(phone))return;
+  if(!/^\+[1-9]\d{7,14}$/.test(phone))return;
   let lead=leads.find(l=>l.conversationId===c.id||l.phone===phone);
   const vehicle=c.vehicleId?getVehicle(c.vehicleId):undefined;
   if(!lead){
@@ -124,7 +124,7 @@ async function processDemoTurn(input:{conversationId:string;text:string;whatsapp
     conversations.append(c.id,{id:randomUUID(),role:'system',text:'Seller policy decision: '+d.action+'. '+d.reason+(d.counterOffer?(' Counter-offer: '+d.counterOffer+'.'):''),channel:'system',createdAt:now()});
     action={type:'negotiation',decision:d};response=decisionReply(d);
   }
-  const asksWhatsApp=intent.kind==='send_whatsapp'||/\\bwhats?\\s*app\\b/i.test(input.text);
+  const asksWhatsApp=intent.kind==='send_whatsapp'||/\bwhats?\s*app\b/i.test(input.text);
   let handoff=c.whatsappHandoff;
   if(asksWhatsApp||handoff){
     if(!c.vehicleId)response='Which vehicle are you interested in? I will find it first, then I can send its photos and details to WhatsApp.';
