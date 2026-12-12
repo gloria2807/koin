@@ -22,7 +22,7 @@ The browser simulator can use the browser's Web Speech API for microphone input 
 - The initial Messages API status is recorded. Later callbacks update queued, sent, delivered, read, failed or undelivered status. Koin does not claim delivery merely because Twilio accepted the API request.
 - If sending fails, Koin explains the failure and continues the call.
 
-Configure the Twilio WhatsApp sender in TWILIO_WHATSAPP_FROM. For the Twilio Sandbox, use the sandbox sender and ensure every test recipient has joined the sandbox. A phone number with SMS/MMS capability is not automatically a WhatsApp sender.
+Configure the Twilio WhatsApp sender in TWILIO_WHATSAPP_FROM. Demo mode simulates sends by default; set TWILIO_LIVE_SEND=true only for an intentional live-message test. Production mode sends live messages. For the Twilio Sandbox, use the sandbox sender and ensure every test recipient has joined the sandbox. A phone number with SMS/MMS capability is not automatically a WhatsApp sender.
 
 Set the WhatsApp inbound webhook to POST https://api.example.com/twilio/whatsapp/inbound. Set the status callback to POST https://api.example.com/twilio/whatsapp/status, or leave TWILIO_STATUS_CALLBACK_URL empty to use the API's default callback URL. Inbound WhatsApp replies are linked to the most recent conversation associated with that WhatsApp number and continue the same transcript.
 
