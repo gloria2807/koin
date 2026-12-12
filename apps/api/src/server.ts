@@ -64,12 +64,12 @@ async function syncLead(c:any,source:string,budget?:number){
   if(c.whatsapp?.to)lead.whatsapp=c.whatsapp.to;
   await persistBusinessState();
 }
-function contextFor(id:string){
+function contextFor(id:string,language?:string){
   const c=conversations.get(id)!;const v=c.vehicleId?getVehicle(c.vehicleId):undefined;
   return {businessName:process.env.BUSINESS_NAME||'Koin Motors',
     inventory:getPublicVehicles().filter(x=>x.status==='available').map(x=>({id:x.id,make:x.make,model:x.model,year:x.year,price:x.price,currency:x.currency,status:x.status,description:x.description,trim:x.trim,color:x.color,mileageKm:x.mileageKm,transmission:x.transmission,features:x.features})),
     history:c.messages.slice(-21,-1).map(m=>({role:m.role,text:m.text})),
-    selectedVehicle:v?{id:v.id,make:v.make,model:v.model,year:v.year,price:v.price,currency:v.currency,status:v.status,description:v.description,trim:v.trim,color:v.color,mileageKm:v.mileageKm,transmission:v.transmission,features:v.features}:undefined};
+    selectedVehicle:v?{id:v.id,make:v.make,model:v.model,year:v.year,price:v.price,currency:v.currency,status:v.status,description:v.description,trim:v.trim,color:v.color,mileageKm:v.mileageKm,transmission:v.transmission,features:v.features}:undefined,language};
 }
 async function addAgentMessage(id:string,text:string,channel:'voice'|'whatsapp'){
   conversations.append(id,{id:randomUUID(),role:'agent',text,channel,createdAt:now()});
@@ -81,7 +81,7 @@ function decisionReply(d:any){
   if(d.action==='escalate')return 'That offer needs the seller to review it. I can pass it along and have someone follow up.';
   return 'That offer is below the range I can approve automatically. Would you like to make another offer or speak with the seller?';
 }
-async function processVoiceTurn(id:string,text:string){
+async function processVoiceTurn(id:string,text:string,language?:string){
   const c=conversations.get(id);if(!c)throw new Error('Call session not found. Please reconnect the call.');
   conversations.append(id,{id:randomUUID(),role:'buyer',text,channel:'voice',createdAt:now()});
   const match=vehicleFrom(text);if(match)conversations.attachVehicle(id,match.id);
@@ -109,7 +109,7 @@ async function processVoiceTurn(id:string,text:string){
       }catch(e){response='I could not send that WhatsApp message: '+(e instanceof Error?e.message:'provider error')+'. The call is still active, and we can try again.';}
     }else if(handoff.consentRequested)response='Just to confirm, may I send the vehicle photos and details to that WhatsApp number?';
   }
-  if(!response)response=await agent.respond(text,contextFor(id));
+  if(!response)response=await agent.respond(text,contextFor(id,language));
   await addAgentMessage(id,response,'voice');await syncLead(c,'Phone call',intent.amount);
   return {response,action};
 }
@@ -226,7 +226,7 @@ app.get('/twilio/relay',{websocket:true,preValidation:async(req:any,reply:any)=>
       const c=conversations.get(id);if(c)c.caller=caller;else conversations.create(id,caller);
       await conversations.flush();app.log.info({conversationId:id,connectionType:event.connectionType||'initial'},'Conversation Relay connected');return;
     }
-    if(event.type==='prompt'){if(event.last===false)return;const text=String(event.voicePrompt||event.text||'').trim();if(!text)return;const result=await processVoiceTurn(id,text);speak(result.response);return;}
+    if(event.type==='prompt'){if(event.last===false)return;const text=String(event.voicePrompt||event.text||'').trim();if(!text)return;const result=await processVoiceTurn(id,text,event.lang);speak(result.response);return;}
     if(event.type==='interrupt'){conversations.interruptLastAgentMessage(id,String(event.utteranceUntilInterrupt||''));await conversations.flush();return;}
     if(event.type==='error'){app.log.error({conversationId:id,description:event.description},'Conversation Relay error');return;}
     if(event.type==='dtmf'){app.log.info({conversationId:id,digit:event.digit},'Conversation Relay DTMF');}
