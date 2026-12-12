@@ -71,8 +71,8 @@ function phoneFrom(text:string){
   if(/^234[1-9]\d{7,12}$/.test(digits))return '+'+digits;
   return undefined;
 }
-const isYes=(s:string)=>/^(yes|yeah|yep|sure|okay|ok|please do|i agree|go ahead|that's fine)[.! ]*$/i.test(s.trim());
-const isNo=(s:string)=>/^(no|nope|don't|do not|cancel|not now)[.! ]*$/i.test(s.trim());
+const isYes=(s:string)=>/^(yes|yeah|yep|sure|okay|ok|please do|i agree|go ahead|that's fine|yes na|ehen|bẹẹni|ee|eh)[.! ]*$/i.test(s.trim());
+const isNo=(s:string)=>/^(no|nope|don't|do not|cancel|not now|no o|rara|mba|a'a)[.! ]*$/i.test(s.trim());
 
 async function syncLead(c:any,source:string,budget?:number){
   const caller=String(c.caller||'');const phone=/^\+[1-9]\d{7,14}$/.test(caller)?caller:String(c.whatsapp?.to||'');
