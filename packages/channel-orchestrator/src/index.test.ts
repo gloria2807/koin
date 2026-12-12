@@ -22,6 +22,15 @@ describe('ConversationStore',()=>{
     expect(c.whatsappMessages?.[0].consentedAt).toBe('2026-12-12T08:00:00.000Z');
     expect(c.whatsappMessages?.[0].status).toBe('delivered');
   });
+  it('tracks inspection requests and seller escalation resolution',async()=>{
+    const store=new ConversationStore();await store.initialize();store.create('call-4','+2348012345678');
+    store.setInspectionRequest('call-4',{status:'requested',createdAt:'2026-12-12T08:00:00.000Z',requestedTime:'Saturday morning'});
+    store.flagHuman('call-4','Offer requires seller approval.');
+    expect(store.get('call-4')?.inspectionRequest?.status).toBe('requested');
+    expect(store.get('call-4')?.escalation?.status).toBe('pending');
+    store.resolveHuman('call-4');
+    expect(store.get('call-4')?.escalation?.status).toBe('resolved');
+  });
   it('reopens a completed call when its WhatsApp contact replies',async()=>{
     const store=new ConversationStore();await store.initialize();
     store.create('call-3','+2348012345678');store.attachWhatsApp('call-3','+2348098765432','delivered','SM456');
