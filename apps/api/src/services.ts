@@ -94,19 +94,30 @@ export async function sendWhatsAppText(toRaw:string,body:string){
   const message=await twilioClient().messages.create({from:whatsappFrom(),to:`whatsapp:${to}`,body,...(callback?{statusCallback:callback}:{})});
   return {status:message.status||'queued',sid:message.sid,to};
 }
-export async function configureTwilioNumber():Promise<{configured:boolean;voiceUrl?:string}>{
-  if(process.env.TWILIO_AUTO_CONFIGURE_NUMBER==='false')return {configured:false};
+export async function configureTwilioNumber():Promise<{voiceConfigured:boolean;voiceUrl?:string;whatsappInboundConfigured:boolean}>{
   const phone=process.env.TWILIO_PHONE_NUMBER;
-  if(!phone){if(process.env.DEMO_MODE==='false')throw new Error('Set TWILIO_PHONE_NUMBER or configure the Twilio Voice webhook manually and disable auto-configuration.');return {configured:false};}
-  if(!process.env.PUBLIC_API_URL){if(process.env.DEMO_MODE!=='false')return {configured:false};throw new Error('PUBLIC_API_URL is required to configure the Twilio Voice webhook automatically.');}
+  const autoVoice=process.env.TWILIO_AUTO_CONFIGURE_NUMBER!=='false';
+  const messagingServiceSid=process.env.TWILIO_MESSAGING_SERVICE_SID;
+  if(!phone&&!messagingServiceSid)return {voiceConfigured:false,whatsappInboundConfigured:false};
+  const base=(process.env.PUBLIC_API_URL||'').replace(/\/$/,'');
+  if(!base){if(process.env.DEMO_MODE!=='false')return {voiceConfigured:false,whatsappInboundConfigured:false};throw new Error('PUBLIC_API_URL is required for automatic Twilio webhook configuration.');}
   const client=twilioClient();
-  const matches=await client.incomingPhoneNumbers.list({phoneNumber:phone,limit:1});
-  const number=matches[0];
-  if(!number)throw new Error('TWILIO_PHONE_NUMBER was not found in the configured Twilio account.');
-  const voiceUrl=process.env.PUBLIC_API_URL.replace(/\/$/,'')+'/twilio/voice';
-  const statusUrl=voiceUrl.replace('/twilio/voice','/twilio/voice/status');
-  await client.incomingPhoneNumbers(number.sid).update({voiceUrl,voiceMethod:'POST',statusCallback:statusUrl,statusCallbackMethod:'POST',statusCallbackEvent:['initiated','ringing','answered','completed']});
-  return {configured:true,voiceUrl};
+  let voiceConfigured=false;let voiceUrl:string|undefined;
+  if(phone&&autoVoice){
+    const matches=await client.incomingPhoneNumbers.list({phoneNumber:phone,limit:1});
+    const number=matches[0];
+    if(!number)throw new Error('TWILIO_PHONE_NUMBER was not found in the configured Twilio account.');
+    voiceUrl=base+'/twilio/voice';
+    const statusUrl=base+'/twilio/voice/status';
+    await client.incomingPhoneNumbers(number.sid).update({voiceUrl,voiceMethod:'POST',statusCallback:statusUrl,statusCallbackMethod:'POST',statusCallbackEvent:['initiated','ringing','answered','completed']});
+    voiceConfigured=true;
+  }
+  let whatsappInboundConfigured=false;
+  if(messagingServiceSid){
+    await client.messaging.v1.services(messagingServiceSid).update({inboundRequestUrl:base+'/twilio/whatsapp/inbound',inboundMethod:'POST'});
+    whatsappInboundConfigured=true;
+  }
+  return {voiceConfigured,voiceUrl,whatsappInboundConfigured};
 }
 export function isDatabaseConnected(){return !!db;}
 export {leads};
