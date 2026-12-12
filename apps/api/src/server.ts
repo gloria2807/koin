@@ -7,7 +7,7 @@ import twilio from 'twilio';
 import {randomUUID} from 'node:crypto';
 import {z,ZodError} from 'zod';
 import {vehicles,leads,policies} from './data.js';
-import {agent,conversations,getPublicVehicles,getVehicle,offer,sendWhatsApp,sendWhatsAppText,initializeServices,persistBusinessState,isDatabaseConnected} from './services.js';
+import {agent,conversations,getPublicVehicles,getVehicle,offer,sendWhatsApp,sendWhatsAppText,initializeServices,persistBusinessState,isDatabaseConnected,configureTwilioNumber} from './services.js';
 import {classifyIntent} from '@koin/agent-core';
 import {adminCredentialsConfigured,authenticateAdmin,createAdminToken,verifyAdminToken} from './auth.js';
 
@@ -323,7 +323,9 @@ if(!demoMode){
   if(!isDatabaseConnected())throw new Error('Production mode requires Supabase credentials.');
   if(!process.env.WEB_ORIGIN||process.env.WEB_ORIGIN.split(',').some(origin=>origin.includes('localhost')))throw new Error('Production mode requires WEB_ORIGIN to contain the deployed dashboard origin(s).');
   if(!process.env.TWILIO_ACCOUNT_SID||!process.env.TWILIO_AUTH_TOKEN||!process.env.TWILIO_WHATSAPP_FROM||!publicApi.startsWith('https://')||!publicWs.startsWith('wss://')||process.env.TWILIO_CONVERSATION_RELAY_ENABLED!=='true'||process.env.TWILIO_WEBHOOK_VALIDATE==='false')throw new Error('Production mode requires Twilio credentials, a WhatsApp sender, public HTTPS/WSS URLs, Conversation Relay enabled and webhook signature validation.');
+  if(!process.env.TWILIO_PHONE_NUMBER&&process.env.TWILIO_AUTO_CONFIGURE_NUMBER!=='false')throw new Error('Set TWILIO_PHONE_NUMBER for automatic inbound webhook configuration, or set TWILIO_AUTO_CONFIGURE_NUMBER=false and configure the webhook manually.');
   if(process.env.TWILIO_TRANSCRIPTION_LANGUAGE==='multi'&&(process.env.TWILIO_TRANSCRIPTION_PROVIDER!=='Deepgram'||process.env.TWILIO_TTS_PROVIDER!=='ElevenLabs'))throw new Error('Conversation Relay multi-language detection requires Deepgram transcription and ElevenLabs text-to-speech.');
 }
 await initializeServices();
+const twilioNumberSetup=await configureTwilioNumber();if(twilioNumberSetup.configured)app.log.info({voiceUrl:twilioNumberSetup.voiceUrl},'Twilio inbound Voice webhook configured');
 await app.listen({port,host:process.env.HOST||'0.0.0.0'});
