@@ -30,6 +30,7 @@ Required live voice and WhatsApp:
 - TWILIO_AUTO_CONFIGURE_NUMBER=true (automatically assigns the Voice webhook)
 - TWILIO_CONVERSATION_RELAY_ENABLED=true
 - TWILIO_WHATSAPP_FROM
+- TWILIO_MESSAGING_SERVICE_SID (required for production Content templates)
 - TWILIO_WHATSAPP_CONTENT_SID (approved media template)
 - TWILIO_WHATSAPP_TEXT_CONTENT_SID (approved text template)
 - TWILIO_WHATSAPP_MEDIA_BASE_URL (public HTTPS prefix for inventory images)
