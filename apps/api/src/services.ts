@@ -83,14 +83,14 @@ export async function sendWhatsApp(raw:unknown){
   }
   const body=`${vehicle.year} ${vehicle.make} ${vehicle.model} ${vehicle.trim}\nPrice: ${vehicle.currency} ${vehicle.price.toLocaleString()}\nMileage: ${vehicle.mileageKm.toLocaleString()} km\nTransmission: ${vehicle.transmission}\nColour: ${vehicle.color}\n\n${vehicle.description}\n\nReply here if you'd like to arrange an inspection.`;
   const callback=statusCallbackUrl();
-  const mediaTemplate=process.env.TWILIO_WHATSAPP_CONTENT_SID;const textTemplate=process.env.TWILIO_WHATSAPP_TEXT_CONTENT_SID;
+  const mediaTemplate=process.env.TWILIO_WHATSAPP_CONTENT_SID;const textTemplate=process.env.TWILIO_WHATSAPP_TEXT_CONTENT_SID;const messagingServiceSid=process.env.TWILIO_MESSAGING_SERVICE_SID;
   const mediaBase=(process.env.TWILIO_WHATSAPP_MEDIA_BASE_URL||'').replace(/\/$/,'');
   const imagePath=vehicle.imageUrl&&mediaBase&&vehicle.imageUrl.startsWith(mediaBase+'/')?vehicle.imageUrl.slice(mediaBase.length+1):undefined;
   if(process.env.DEMO_MODE==='false'&&vehicle.imageUrl&&!imagePath)throw new Error('This vehicle image must be hosted under TWILIO_WHATSAPP_MEDIA_BASE_URL to use the approved WhatsApp media template.');
-  const useMediaTemplate=!!(imagePath&&mediaTemplate);const contentSid=useMediaTemplate?mediaTemplate:(!vehicle.imageUrl?textTemplate:undefined);
+  const useMediaTemplate=!!(imagePath&&mediaTemplate&&messagingServiceSid);const contentSid=useMediaTemplate?mediaTemplate:(!vehicle.imageUrl&&messagingServiceSid?textTemplate:undefined);
   const vehicleName=vehicle.year+' '+vehicle.make+' '+vehicle.model+' '+vehicle.trim;const price=vehicle.currency+' '+vehicle.price.toLocaleString();
   const contentVariables=useMediaTemplate?{"1":imagePath!,"2":vehicleName,"3":price,"4":vehicle.description.slice(0,300)}:{"1":vehicleName,"2":price,"3":vehicle.description.slice(0,300)};
-  const message=await twilioClient().messages.create({from:whatsappFrom(),to:`whatsapp:${to}`,...(contentSid?{contentSid,contentVariables:JSON.stringify(contentVariables)}:{body,...(vehicle.imageUrl?{mediaUrl:[vehicle.imageUrl]}:{})}),...(callback?{statusCallback:callback}:{})});
+  const message=await twilioClient().messages.create({from:whatsappFrom(),to:`whatsapp:${to}`,...(contentSid?{contentSid,contentVariables:JSON.stringify(contentVariables),messagingServiceSid}:{body,...(vehicle.imageUrl?{mediaUrl:[vehicle.imageUrl]}:{})}),...(callback?{statusCallback:callback}:{})});
   conversations.attachWhatsApp(req.conversationId,to,message.status||'queued',message.sid);
   return {status:message.status||'queued',sid:message.sid,to,conversationId:req.conversationId};
 }
@@ -98,7 +98,7 @@ export async function sendWhatsAppText(toRaw:string,body:string){
   const to=normalizeWhatsAppNumber(toRaw);
   if(!liveWhatsAppEnabled())return {status:'demo_queued',to};
   const callback=statusCallbackUrl();
-  const message=await twilioClient().messages.create({from:whatsappFrom(),to:`whatsapp:${to}`,body,...(callback?{statusCallback:callback}:{})});
+  const message=await twilioClient().messages.create({from:whatsappFrom(),to:`whatsapp:${to}`,body,...(process.env.TWILIO_MESSAGING_SERVICE_SID?{messagingServiceSid:process.env.TWILIO_MESSAGING_SERVICE_SID}:{}),...(callback?{statusCallback:callback}:{})});
   return {status:message.status||'queued',sid:message.sid,to};
 }
 export async function configureTwilioNumber():Promise<{voiceConfigured:boolean;voiceUrl?:string;whatsappInboundConfigured:boolean}>{
