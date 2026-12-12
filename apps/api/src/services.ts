@@ -1,28 +1,97 @@
 import twilio from 'twilio';
+import {createDatabase} from '@koin/database';
 import {MessageRequestSchema} from '@koin/contracts';
+import type {Conversation} from '@koin/contracts';
 import {SalesAgent} from '@koin/agent-core';
 import {evaluateOffer} from '@koin/negotiation';
 import {vehicles,policies,leads} from './data.js';
 import {ConversationStore} from '@koin/channel-orchestrator';
+
+const db=createDatabase(process.env.SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY);
 export const conversations=new ConversationStore();
 export const agent=new SalesAgent(process.env.GEMINI_API_KEY,process.env.GEMINI_MODEL||'gemini-2.5-flash');
+
+function replaceArray<T>(target:T[],source:T[]){target.splice(0,target.length,...source);}
+export async function initializeServices(){
+  if(!db){
+    if(process.env.DEMO_MODE==='false')throw new Error('Production mode requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.');
+    await conversations.initialize();
+    return;
+  }
+  const state=await db.from('koin_state').select('payload').eq('id','default').maybeSingle();
+  if(state.error)throw new Error(`Could not load Koin business data from Supabase: ${state.error.message}`);
+  if(state.data?.payload){
+    const payload=state.data.payload as {vehicles?:typeof vehicles;leads?:typeof leads;policies?:typeof policies};
+    if(payload.vehicles)replaceArray(vehicles,payload.vehicles);
+    if(payload.leads)replaceArray(leads,payload.leads);
+    if(payload.policies)replaceArray(policies,payload.policies);
+  }else{
+    const seeded=await db.from('koin_state').upsert({id:'default',payload:{vehicles,leads,policies},updated_at:new Date().toISOString()},{onConflict:'id'});
+    if(seeded.error)throw new Error(`Could not initialize Koin business data: ${seeded.error.message}`);
+  }
+  await conversations.initialize({
+    async load(){
+      const result=await db!.from('koin_conversations').select('payload').order('updated_at',{ascending:false}).limit(500);
+      if(result.error)throw new Error(`Could not restore conversations: ${result.error.message}`);
+      return (result.data||[]).map(row=>row.payload as Conversation);
+    },
+    async save(conversation){
+      const result=await db!.from('koin_conversations').upsert({id:conversation.id,payload:conversation,updated_at:new Date().toISOString()},{onConflict:'id'});
+      if(result.error)throw new Error(`Could not persist conversation ${conversation.id}: ${result.error.message}`);
+    }
+  });
+}
+export async function persistBusinessState(){
+  if(!db)return;
+  const result=await db.from('koin_state').upsert({id:'default',payload:{vehicles,leads,policies},updated_at:new Date().toISOString()},{onConflict:'id'});
+  if(result.error)throw new Error(`Could not save Koin business data: ${result.error.message}`);
+}
 export function getVehicle(id:string){return vehicles.find(v=>v.id===id);}
 export function getPublicVehicles(){return vehicles.map(({minimumPrice,...v})=>v);}
 export function offer(amount:number,vehicleId:string){const p=policies.find(x=>x.vehicleId===vehicleId);if(!p)throw new Error('No negotiation policy configured');return evaluateOffer(amount,p);}
-export async function sendWhatsApp(raw:unknown){const req=MessageRequestSchema.parse(raw);const vehicle=getVehicle(req.vehicleId);if(!vehicle||vehicle.status!=='available')throw new Error('Vehicle is unavailable');
- const sid=process.env.TWILIO_ACCOUNT_SID,token=process.env.TWILIO_AUTH_TOKEN,from=process.env.TWILIO_WHATSAPP_FROM;
- if(!sid||!token||!from){conversations.attachWhatsApp(req.conversationId,req.to,'demo_queued');return {status:'demo_queued',to:req.to,conversationId:req.conversationId,body:`Koin demo: ${vehicle.year} ${vehicle.make} ${vehicle.model} ${vehicle.trim}
-Price: ${vehicle.currency} ${vehicle.price.toLocaleString()}
-${vehicle.description}`,mediaUrl:vehicle.imageUrl};}
- const client=twilio(sid,token);const body=`${vehicle.year} ${vehicle.make} ${vehicle.model} ${vehicle.trim}
-Price: ${vehicle.currency} ${vehicle.price.toLocaleString()}
-Mileage: ${vehicle.mileageKm.toLocaleString()} km
-Transmission: ${vehicle.transmission}
-Colour: ${vehicle.color}
 
-${vehicle.description}
-
-Reply here if you'd like to arrange an inspection.`;
- const callback=process.env.TWILIO_STATUS_CALLBACK_URL;const msg=await client.messages.create({from,to:`whatsapp:${req.to.replace(/^whatsapp:/,'')}`,body,...(vehicle.imageUrl?{mediaUrl:[vehicle.imageUrl]}:{}),...(callback?{statusCallback:callback}:{})});conversations.attachWhatsApp(req.conversationId,req.to,'sent',msg.sid);return {status:'sent',sid:msg.sid,to:req.to};
+function normalizeWhatsAppNumber(value:string){
+  const number=value.replace(/^whatsapp:/i,'').replace(/[\\s().-]/g,'');
+  if(!/^\\+[1-9]\\d{7,14}$/.test(number))throw new Error('Enter the WhatsApp number in international format, for example +2348012345678.');
+  return number;
 }
+function whatsappFrom(){
+  const from=process.env.TWILIO_WHATSAPP_FROM;
+  if(!from)throw new Error('TWILIO_WHATSAPP_FROM is not configured.');
+  return from.startsWith('whatsapp:')?from:`whatsapp:${from}`;
+}
+function twilioClient(){
+  const sid=process.env.TWILIO_ACCOUNT_SID,token=process.env.TWILIO_AUTH_TOKEN;
+  if(!sid||!token)throw new Error('Twilio account credentials are not configured.');
+  return twilio(sid,token);
+}
+function statusCallbackUrl(){
+  if(process.env.TWILIO_STATUS_CALLBACK_URL)return process.env.TWILIO_STATUS_CALLBACK_URL;
+  const base=process.env.PUBLIC_API_URL;
+  return base?`${base.replace(/\\/$/,'')}/twilio/whatsapp/status`:undefined;
+}
+export async function sendWhatsApp(raw:unknown){
+  const req=MessageRequestSchema.parse(raw);
+  const vehicle=getVehicle(req.vehicleId);
+  if(!vehicle||vehicle.status!=='available')throw new Error('Vehicle is unavailable.');
+  if(!conversations.get(req.conversationId))throw new Error('Conversation not found.');
+  const to=normalizeWhatsAppNumber(req.to);
+  if(process.env.DEMO_MODE!=='false'&&(!process.env.TWILIO_ACCOUNT_SID||!process.env.TWILIO_AUTH_TOKEN||!process.env.TWILIO_WHATSAPP_FROM)){
+    conversations.attachWhatsApp(req.conversationId,to,'demo_queued');
+    return {status:'demo_queued',to,conversationId:req.conversationId,body:`Koin demo: ${vehicle.year} ${vehicle.make} ${vehicle.model} ${vehicle.trim}\nPrice: ${vehicle.currency} ${vehicle.price.toLocaleString()}\n${vehicle.description}`,mediaUrl:vehicle.imageUrl};
+  }
+  const body=`${vehicle.year} ${vehicle.make} ${vehicle.model} ${vehicle.trim}\nPrice: ${vehicle.currency} ${vehicle.price.toLocaleString()}\nMileage: ${vehicle.mileageKm.toLocaleString()} km\nTransmission: ${vehicle.transmission}\nColour: ${vehicle.color}\n\n${vehicle.description}\n\nReply here if you'd like to arrange an inspection.`;
+  const callback=statusCallbackUrl();
+  const message=await twilioClient().messages.create({from:whatsappFrom(),to:`whatsapp:${to}`,body,...(vehicle.imageUrl?{mediaUrl:[vehicle.imageUrl]}:{}),...(callback?{statusCallback:callback}:{})});
+  conversations.attachWhatsApp(req.conversationId,to,message.status||'queued',message.sid);
+  return {status:message.status||'queued',sid:message.sid,to,conversationId:req.conversationId};
+}
+export async function sendWhatsAppText(toRaw:string,body:string){
+  const to=normalizeWhatsAppNumber(toRaw);
+  if(process.env.DEMO_MODE!=='false'&&(!process.env.TWILIO_ACCOUNT_SID||!process.env.TWILIO_AUTH_TOKEN||!process.env.TWILIO_WHATSAPP_FROM))return {status:'demo_queued',to};
+  const callback=statusCallbackUrl();
+  const message=await twilioClient().messages.create({from:whatsappFrom(),to:`whatsapp:${to}`,body,...(callback?{statusCallback:callback}:{})});
+  return {status:message.status||'queued',sid:message.sid,to};
+}
+export function isDatabaseConnected(){return !!db;}
 export {leads};
