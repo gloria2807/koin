@@ -109,7 +109,7 @@ async function processVoiceTurn(id:string,text:string,language?:string){
   const match=vehicleFrom(text);if(match)conversations.attachVehicle(id,match.id);
   const intent=classifyIntent(text);let response:string|undefined,action:any;
   if(intent.kind==='offer'&&intent.amount&&c.vehicleId){
-    const d=offer(intent.amount,c.vehicleId);if(d.action==='escalate')conversations.flagHuman(c.id,d.reason);if(d.action==='escalate')conversations.flagHuman(id,d.reason);
+    const d=offer(intent.amount,c.vehicleId);if(d.action==='escalate')conversations.flagHuman(id,d.reason);
     conversations.append(id,{id:randomUUID(),role:'system',text:'Seller policy decision: '+d.action+'. '+d.reason+(d.counterOffer?(' Counter-offer: '+d.counterOffer+'.'):''),channel:'system',createdAt:now()});
     action={type:'negotiation',decision:d};response=decisionReply(d);
   }
@@ -143,7 +143,7 @@ async function processDemoTurn(input:{conversationId:string;text:string;whatsapp
   const intent=classifyIntent(input.text);let response:string|undefined,action:any;
   if(match)action={type:'inventory_found',vehicle:{id:match.id,make:match.make,model:match.model,year:match.year,price:match.price}};
   if(intent.kind==='offer'&&intent.amount&&c.vehicleId){
-    const d=offer(intent.amount,c.vehicleId);
+    const d=offer(intent.amount,c.vehicleId);if(d.action==='escalate')conversations.flagHuman(c.id,d.reason);
     conversations.append(c.id,{id:randomUUID(),role:'system',text:'Seller policy decision: '+d.action+'. '+d.reason+(d.counterOffer?(' Counter-offer: '+d.counterOffer+'.'):''),channel:'system',createdAt:now()});
     action={type:'negotiation',decision:d};response=decisionReply(d);
   }
@@ -220,6 +220,10 @@ app.post('/api/negotiate',{preHandler:adminOnly},async(req)=>{const i=z.object({
 app.get('/api/calls',{preHandler:adminOnly},async()=>conversations.list().slice().reverse());
 app.get('/api/conversations',{preHandler:adminOnly},async()=>conversations.list().slice().sort((a,b)=>b.startedAt.localeCompare(a.startedAt)));
 app.get('/api/conversations/:id',{preHandler:adminOnly},async(req,reply)=>{const c=conversations.get((req.params as any).id);if(!c)return reply.code(404).send({error:'Conversation not found'});return c;});
+app.get('/api/escalations',{preHandler:adminOnly},async()=>conversations.list().filter(c=>c.escalation?.status==='pending').sort((a,b)=>b.escalation!.createdAt.localeCompare(a.escalation!.createdAt)));
+app.patch('/api/conversations/:id/escalation',{preHandler:adminOnly},async(req,reply)=>{const id=(req.params as any).id;const c=conversations.get(id);if(!c)return reply.code(404).send({error:'Conversation not found'});const input=z.object({status:z.literal('resolved')}).parse(req.body);conversations.resolveHuman(id);conversations.append(id,{id:randomUUID(),role:'system',text:'Seller escalation marked resolved by an administrator.',channel:'system',createdAt:now()});await conversations.flush();await syncLead(c,'Seller review');return c.escalation;});
+app.get('/api/inspections',{preHandler:adminOnly},async()=>conversations.list().filter(c=>['requested','confirmed'].includes(c.inspectionRequest?.status||'')).sort((a,b)=>b.inspectionRequest!.createdAt.localeCompare(a.inspectionRequest!.createdAt)));
+app.patch('/api/conversations/:id/inspection',{preHandler:adminOnly},async(req,reply)=>{const id=(req.params as any).id;const c=conversations.get(id);if(!c||!c.inspectionRequest)return reply.code(404).send({error:'Inspection request not found'});const input=z.object({status:z.enum(['confirmed','declined'])}).parse(req.body);conversations.updateInspection(id,input.status);conversations.append(id,{id:randomUUID(),role:'system',text:'Inspection request '+input.status+' by the dealership.',channel:'system',createdAt:now()});await conversations.flush();await syncLead(c,'Inspection update');return c.inspectionRequest;});
 app.post('/api/demo/conversation',{preHandler:adminOnly},async(req)=>{const input=z.object({caller:z.string().default('+2348000000000')}).parse(req.body||{});const c=conversations.create('KOIN-'+randomUUID().slice(0,8).toUpperCase(),input.caller);await syncLead(c,'Browser simulator');await conversations.flush();return c;});
 app.post('/api/demo/message',{preHandler:adminOnly},async(req)=>processDemoTurn(z.object({conversationId:z.string(),text:z.string().min(1),whatsapp:z.string().optional(),consent:z.boolean().optional()}).parse(req.body)));
 
