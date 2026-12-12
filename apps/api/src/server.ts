@@ -274,6 +274,7 @@ if(!adminCredentialsConfigured())throw new Error('Configure KOIN_ADMIN_EMAIL, KO
 if(!demoMode){
   if(!process.env.GEMINI_API_KEY)throw new Error('Production mode requires GEMINI_API_KEY.');
   if(!isDatabaseConnected())throw new Error('Production mode requires Supabase credentials.');
+  if(!process.env.WEB_ORIGIN||process.env.WEB_ORIGIN.split(',').some(origin=>origin.includes('localhost')))throw new Error('Production mode requires WEB_ORIGIN to contain the deployed dashboard origin(s).');
   if(!process.env.TWILIO_ACCOUNT_SID||!process.env.TWILIO_AUTH_TOKEN||!process.env.TWILIO_WHATSAPP_FROM||!publicApi.startsWith('https://')||!publicWs.startsWith('wss://')||process.env.TWILIO_CONVERSATION_RELAY_ENABLED!=='true'||process.env.TWILIO_WEBHOOK_VALIDATE==='false')throw new Error('Production mode requires Twilio credentials, a WhatsApp sender, public HTTPS/WSS URLs, Conversation Relay enabled and webhook signature validation.');
   if(process.env.TWILIO_TRANSCRIPTION_LANGUAGE==='multi'&&(process.env.TWILIO_TRANSCRIPTION_PROVIDER!=='Deepgram'||process.env.TWILIO_TTS_PROVIDER!=='ElevenLabs'))throw new Error('Conversation Relay multi-language detection requires Deepgram transcription and ElevenLabs text-to-speech.');
 }
