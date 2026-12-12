@@ -42,8 +42,15 @@ function vehicleFrom(text:string){
   return vehicles.find(v=>v.status==='available'&&[v.make,v.model,(v.year+' '+v.make+' '+v.model)].some(s=>q.includes(s.toLowerCase())));
 }
 function phoneFrom(text:string){
-  const m=text.match(/\+\s*\d[\d\s().-]{7,}\d/);if(!m)return undefined;
-  return m[0].replace(/[^\d+]/g,'');
+  const explicit=text.match(/\+\s*\d[\d\s().-]{7,}\d/);
+  if(explicit)return explicit[0].replace(/[^\d+]/g,'');
+  const words:Record<string,string>={zero:'0',oh:'0',one:'1',two:'2',three:'3',four:'4',five:'5',six:'6',seven:'7',eight:'8',nine:'9'};
+  const tokens=text.toLowerCase().match(/\b(?:zero|oh|one|two|three|four|five|six|seven|eight|nine|\d{1,3})\b/g)||[];
+  let digits=tokens.map(token=>words[token]??token).join('');
+  if(digits.length===11&&digits.startsWith('0'))digits='234'+digits.slice(1);
+  else if(digits.length===10)digits='234'+digits;
+  if(/^234[1-9]\d{7,12}$/.test(digits))return '+'+digits;
+  return undefined;
 }
 const isYes=(s:string)=>/^(yes|yeah|yep|sure|okay|ok|please do|i agree|go ahead|that's fine)[.! ]*$/i.test(s.trim());
 const isNo=(s:string)=>/^(no|nope|don't|do not|cancel|not now)[.! ]*$/i.test(s.trim());
