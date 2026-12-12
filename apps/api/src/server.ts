@@ -128,6 +128,7 @@ async function processDemoTurn(input:{conversationId:string;text:string;whatsapp
   let handoff=c.whatsappHandoff;
   if(asksWhatsApp||handoff){
     if(!c.vehicleId)response='Which vehicle are you interested in? I will find it first, then I can send its photos and details to WhatsApp.';
+    else if(handoff&&isNo(input.text)){conversations.setWhatsAppHandoff(c.id,undefined);response='No problem. I will not send anything. We can continue here.';}
     else if(input.whatsapp&&input.consent){
       try{
         conversations.setWhatsAppHandoff(c.id,{vehicleId:c.vehicleId,to:input.whatsapp,consentRequested:true,consentedAt:now()});const sent=await sendWhatsApp({conversationId:c.id,vehicleId:c.vehicleId,to:input.whatsapp,consent:true});
