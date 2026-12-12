@@ -137,7 +137,7 @@ async function processDemoTurn(input:{conversationId:string;text:string;whatsapp
     }else if(handoff?.to&&handoff.consentRequested&&isYes(input.text)){
       try{
         conversations.setWhatsAppHandoff(c.id,{...handoff,consentedAt:now()});const sent=await sendWhatsApp({conversationId:c.id,vehicleId:handoff.vehicleId,to:handoff.to,consent:true});
-        action={type:'whatsapp',result:sent};conversations.setWhatsAppHandoff(c.id,undefined);
+        action={type:'whatsapp',result:sent};conversations.append(c.id,{id:randomUUID(),role:'system',text:'WhatsApp message submitted with status: '+sent.status+'. SID: '+(sent.sid||'demo'),channel:'system',createdAt:now()});conversations.setWhatsAppHandoff(c.id,undefined);
         response=sent.status==='demo_queued'?'The local demo prepared the WhatsApp handoff. Connect a Twilio WhatsApp sender to deliver it for real.':'I have submitted the vehicle details to WhatsApp. Current status: '+sent.status+'. The conversation remains open.';
       }catch(e){response=e instanceof Error?e.message:'WhatsApp send failed.';}
     }else if(input.whatsapp){
