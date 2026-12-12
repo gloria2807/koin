@@ -1,0 +1,16 @@
+{
+  "name": "@koin/agent-core",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@google/genai": "^1.30.0",
+    "@koin/contracts": "workspace:*"
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  }
+}

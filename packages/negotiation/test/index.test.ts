@@ -1,0 +1,3 @@
+import {describe,it,expect} from 'vitest'; import {evaluateOffer} from '../src/index.js';
+const p={vehicleId:'v1',askingPrice:18000000,minimumPrice:16800000,autoAcceptAt:17500000,counterStep:100000,requiresApprovalBelow:16000000};
+describe('negotiation engine',()=>{it('accepts at seller-approved threshold',()=>expect(evaluateOffer(17500000,p).action).toBe('accept'));it('counters within permitted range',()=>expect(evaluateOffer(17000000,p).action).toBe('counter'));it('escalates exceptional offer',()=>expect(evaluateOffer(16500000,p).action).toBe('escalate'));it('rejects low offer',()=>expect(evaluateOffer(12000000,p).action).toBe('reject'));});

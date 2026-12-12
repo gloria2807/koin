@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: koin-api
+    runtime: node
+    plan: free
+    buildCommand: corepack enable && pnpm install --no-frozen-lockfile && pnpm --filter @koin/api build
+    startCommand: pnpm --filter @koin/api start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.16.0
+      - key: DEMO_MODE
+        value: "false"
+      - key: TWILIO_WEBHOOK_VALIDATE
+        value: "true"
+      - key: WEB_ORIGIN
+        sync: false
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_PHONE_NUMBER
+        value: "+17274966345"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: TWILIO_WHATSAPP_FROM
+        sync: false
+      - key: TWILIO_STATUS_CALLBACK_URL
+        sync: false
