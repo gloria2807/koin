@@ -32,7 +32,7 @@ Required live voice and WhatsApp:
 - PUBLIC_WS_URL=wss://...
 - TWILIO_WEBHOOK_VALIDATE=true
 
-Set DEMO_MODE=false only after the required services and provider setup are complete. Production startup fails fast when required integrations are missing. Demo mode can run with seeded in-memory data, and uses simulated WhatsApp sends when no sender credentials are present.
+Set DEMO_MODE=false only after the required services and provider setup are complete. Production startup fails fast when required integrations are missing. Demo mode can run with seeded in-memory data and simulates WhatsApp sends by default. Set TWILIO_LIVE_SEND=true only when intentionally testing real message delivery in demo mode.
 
 ## 3. Initialize Supabase
 
