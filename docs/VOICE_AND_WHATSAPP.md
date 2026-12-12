@@ -4,7 +4,7 @@
 
 1. Deploy the Fastify API to a public host that supports HTTPS and WebSockets.
 2. Set PUBLIC_API_URL=https://api.example.com and PUBLIC_WS_URL=wss://api.example.com.
-3. Set the Twilio number's incoming Voice webhook to POST https://api.example.com/twilio/voice.
+3. Set TWILIO_PHONE_NUMBER to the E.164 number in your Twilio account. Koin configures its incoming Voice webhook to POST https://api.example.com/twilio/voice on startup when TWILIO_AUTO_CONFIGURE_NUMBER=true.
 4. Enable Conversation Relay for the Twilio account and accept Twilio's required AI/ML addendum.
 5. Set TWILIO_CONVERSATION_RELAY_ENABLED=true, TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN.
 6. Keep TWILIO_WEBHOOK_VALIDATE=true. Both the HTTP webhook and WebSocket handshake validate X-Twilio-Signature.
