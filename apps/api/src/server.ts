@@ -108,7 +108,7 @@ function appendResponse(current:string|undefined,next:string){return current?(cu
 function decisionReply(d:any){
   if(d.action==='accept')return 'That offer is within the seller-approved range. I can move forward with it.';
   if(d.action==='counter')return 'The seller can counter at NGN '+Number(d.counterOffer).toLocaleString()+'. Would that work for you?';
-  if(d.action==='escalate')return 'That offer needs the seller to review it. I can pass it along and have someone follow up.';
+  if(d.action==='escalate')return 'I have flagged that offer for seller review. The dealership team will need to confirm it.';
   return 'That offer is below the range I can approve automatically. Would you like to make another offer or speak with the seller?';
 }
 async function processVoiceTurn(id:string,text:string,language?:string,onProgress?:(text:string)=>void){
