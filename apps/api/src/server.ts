@@ -241,7 +241,7 @@ app.post('/twilio/voice',async(req,reply)=>{
   const id='CALL-'+callSid;const call=conversations.create(id,body?.From||'unknown');await syncLead(call,'Phone call');await conversations.flush();
   const wsBase=publicWs||(publicApi?publicApi.replace(/^https:/,'wss:').replace(/^http:/,'ws:'):'');
   if(!wsBase)return reply.code(503).send('Set PUBLIC_API_URL or PUBLIC_WS_URL to the public deployment.');
-  const action=publicApi?publicApi+'/twilio/connect/action':'/twilio/connect/action';
+  const actionBase=publicApi||(String(req.headers['x-forwarded-proto']||'https')+'://'+String(req.headers['x-forwarded-host']||req.headers.host));const action=actionBase+'/twilio/connect/action';
   const greeting=xml(process.env.AGENT_GREETING||'Hello, thanks for calling Koin Motors. What vehicle are you interested in?');
   const sttLanguage=process.env.TWILIO_TRANSCRIPTION_LANGUAGE||'en-US';const ttsLanguage=process.env.TWILIO_TTS_LANGUAGE||sttLanguage;
   const languageAttrs=' transcriptionLanguage="'+xml(sttLanguage)+'" ttsLanguage="'+xml(ttsLanguage)+'"'+(process.env.TWILIO_TRANSCRIPTION_PROVIDER?' transcriptionProvider="'+xml(process.env.TWILIO_TRANSCRIPTION_PROVIDER)+'"':'')+(process.env.TWILIO_TTS_PROVIDER?' ttsProvider="'+xml(process.env.TWILIO_TTS_PROVIDER)+'"':'')+(process.env.TWILIO_SPEECH_MODEL?' speechModel="'+xml(process.env.TWILIO_SPEECH_MODEL)+'"':'')+(process.env.TWILIO_VOICE?' voice="'+xml(process.env.TWILIO_VOICE)+'"':'');
