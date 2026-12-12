@@ -354,5 +354,5 @@ if(!demoMode){
   if(process.env.TWILIO_TRANSCRIPTION_LANGUAGE==='multi'&&(process.env.TWILIO_TRANSCRIPTION_PROVIDER!=='Deepgram'||process.env.TWILIO_TTS_PROVIDER!=='ElevenLabs'))throw new Error('Conversation Relay multi-language detection requires Deepgram transcription and ElevenLabs text-to-speech.');
 }
 await initializeServices();
-const twilioNumberSetup=await configureTwilioNumber();if(twilioNumberSetup.configured)app.log.info({voiceUrl:twilioNumberSetup.voiceUrl},'Twilio inbound Voice webhook configured');
+const twilioNumberSetup=await configureTwilioNumber();if(twilioNumberSetup.voiceConfigured)app.log.info({voiceUrl:twilioNumberSetup.voiceUrl},'Twilio inbound Voice webhook configured');if(twilioNumberSetup.whatsappInboundConfigured)app.log.info('Twilio WhatsApp inbound webhook configured');
 await app.listen({port,host:process.env.HOST||'0.0.0.0'});
