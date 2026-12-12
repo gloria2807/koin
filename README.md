@@ -58,7 +58,7 @@ The WebSocket endpoint validates Twilio signatures and uses application reconnec
 
 1. Connect an approved Twilio WhatsApp sender or use the Twilio Sandbox.
 2. Set TWILIO_WHATSAPP_FROM to the sender in whatsapp:+E164 format.
-3. Create and get approval for two Twilio WhatsApp Content templates, then set TWILIO_WHATSAPP_CONTENT_SID (media template) and TWILIO_WHATSAPP_TEXT_CONTENT_SID (text-only fallback).
+3. Create and get approval for two Twilio WhatsApp Content templates, then set TWILIO_WHATSAPP_CONTENT_SID (media template) and TWILIO_WHATSAPP_TEXT_CONTENT_SID (text-only fallback), and TWILIO_WHATSAPP_MEDIA_BASE_URL (the shared public HTTPS prefix for vehicle images).
 4. Optionally set TWILIO_MESSAGING_SERVICE_SID and Koin configures that service's inbound webhook automatically. Otherwise, set the inbound webhook to POST https://YOUR_API_DOMAIN/twilio/whatsapp/inbound in Twilio.
 5. Ensure the recipient has opted in. Sandbox recipients must join the sandbox.
 
