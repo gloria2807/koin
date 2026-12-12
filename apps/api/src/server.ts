@@ -282,16 +282,16 @@ app.post('/twilio/whatsapp/inbound',async(req,reply)=>{
   const match=vehicleFrom(text);if(match)conversations.attachVehicle(c.id,match.id);
   const intent=classifyIntent(text);let response:string;
   if((intent.kind==='offer'||(intent.amount&&/offer|pay|give|budget|price|cost|can do/i.test(text)))&&intent.amount&&c.vehicleId){const d=offer(intent.amount,c.vehicleId);if(d.action==='escalate')conversations.flagHuman(c.id,d.reason);conversations.append(c.id,{id:randomUUID(),role:'system',text:'Seller policy decision: '+d.action+'. '+d.reason+(d.counterOffer?(' Counter-offer: '+d.counterOffer+'.'):''),channel:'system',createdAt:now()});response=decisionReply(d);}
-  else if(intent.kind==='send_whatsapp'&&c.vehicleId){
+  if(intent.kind==='send_whatsapp'&&c.vehicleId){
     try{
       conversations.setWhatsAppHandoff(c.id,{vehicleId:c.vehicleId,to:from,consentRequested:true,consentedAt:now()});
       const sent=await sendWhatsApp({conversationId:c.id,vehicleId:c.vehicleId,to:from,consent:true});
       conversations.append(c.id,{id:randomUUID(),role:'system',text:'Buyer requested vehicle media on WhatsApp. Message submitted with status: '+sent.status+'. SID: '+(sent.sid||'demo'),channel:'system',createdAt:now()});
       conversations.setWhatsAppHandoff(c.id,undefined);
-      response=sent.status==='demo_queued'?'The local demo prepared the vehicle details.':'I have submitted the vehicle photos and details. Current status: '+sent.status+'.';
+      response=appendResponse(response,sent.status==='demo_queued'?'The local demo prepared the vehicle details.':'I have submitted the vehicle photos and details. Current status: '+sent.status+'.');
     }catch(error){response='I could not send the vehicle details right now. '+(error instanceof Error?error.message:'Please try again.');}
-  }else if(intent.kind==='send_whatsapp')response='Which vehicle would you like me to send? Tell me the make or model and I will find it.';
-  else response=inspectionTurn(c.id,text,c)||await agent.respond(text,contextFor(c.id));
+  }else if(intent.kind==='send_whatsapp')response=appendResponse(response,'Which vehicle would you like me to send? Tell me the make or model and I will find it.');
+  else if(!response)response=inspectionTurn(c.id,text,c)||await agent.respond(text,contextFor(c.id));
   conversations.append(c.id,{id:randomUUID(),role:'agent',text,response,channel:'whatsapp',createdAt:now()});
   try{const sent=await sendWhatsAppText(from,response);conversations.attachWhatsApp(c.id,from,sent.status,sent.sid);}
   catch(error){app.log.error({error,conversationId:c.id},'WhatsApp reply failed');conversations.append(c.id,{id:randomUUID(),role:'system',text:'WhatsApp reply could not be sent. The inbound message remains in the conversation history.',channel:'system',createdAt:now()});}
