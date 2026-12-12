@@ -15,7 +15,7 @@
 2. API validates the Twilio signature and returns Conversation Relay TwiML.
 3. Conversation Relay connects to /twilio/relay over WSS and sends a signed setup event with the conversation reference.
 4. Complete speech turns enter the agent with the recent transcript and selected vehicle context.
-5. The API executes inventory lookups and deterministic offer decisions.
+5. The API executes inventory lookups and deterministic offer decisions, records inspection requests and flags offers that require seller review.
 6. If a buyer requests WhatsApp, Koin collects the destination and explicit consent.
 7. Messaging sends approved vehicle details/media, stores the provider SID and records subsequent delivery callbacks.
 8. The voice WebSocket remains open. Inbound WhatsApp replies are attached to the same conversation where the destination matches.
