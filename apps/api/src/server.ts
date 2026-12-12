@@ -140,7 +140,7 @@ async function processVoiceTurn(id:string,text:string,language?:string,onProgres
   conversations.append(id,{id:randomUUID(),role:'buyer',text,channel:'voice',createdAt:now()});
   const match=vehicleFrom(text);if(match)conversations.attachVehicle(id,match.id);
   const intent=classifyIntent(text);let response:string|undefined,action:any;
-  if((intent.kind==='offer'||(intent.amount&&/offer|pay|give|budget|price|cost|can do/i.test(text)))&&intent.amount&&c.vehicleId){
+  if(intent.isOffer&&intent.amount&&c.vehicleId){
     const d=offer(intent.amount,c.vehicleId);if(d.action==='escalate')conversations.flagHuman(id,d.reason);
     conversations.append(id,{id:randomUUID(),role:'system',text:'Seller policy decision: '+d.action+'. '+d.reason+(d.counterOffer?(' Counter-offer: '+d.counterOffer+'.'):''),channel:'system',createdAt:now()});
     action={type:'negotiation',decision:d};response=decisionReply(d);
@@ -165,7 +165,7 @@ async function processVoiceTurn(id:string,text:string,language?:string,onProgres
   }
   if(!response)response=inspectionTurn(id,text,c);
   if(!response)response=await agent.respond(text,contextFor(id,language));
-  await addAgentMessage(id,response,'voice');await syncLead(c,'Phone call',intent.amount);
+  await addAgentMessage(id,response,'voice');await syncLead(c,'Phone call',intent.isOffer?intent.amount:undefined);
   return {response,action};
 }
 async function processDemoTurn(input:{conversationId:string;text:string;whatsapp?:string;consent?:boolean}){
@@ -174,7 +174,7 @@ async function processDemoTurn(input:{conversationId:string;text:string;whatsapp
   const match=vehicleFrom(input.text);if(match)conversations.attachVehicle(c.id,match.id);
   const intent=classifyIntent(input.text);let response:string|undefined,action:any;
   if(match)action={type:'inventory_found',vehicle:{id:match.id,make:match.make,model:match.model,year:match.year,price:match.price}};
-  if((intent.kind==='offer'||(intent.amount&&/offer|pay|give|budget|price|cost|can do/i.test(input.text)))&&intent.amount&&c.vehicleId){
+  if(intent.isOffer&&intent.amount&&c.vehicleId){
     const d=offer(intent.amount,c.vehicleId);if(d.action==='escalate')conversations.flagHuman(c.id,d.reason);
     conversations.append(c.id,{id:randomUUID(),role:'system',text:'Seller policy decision: '+d.action+'. '+d.reason+(d.counterOffer?(' Counter-offer: '+d.counterOffer+'.'):''),channel:'system',createdAt:now()});
     action={type:'negotiation',decision:d};response=decisionReply(d);
@@ -208,7 +208,7 @@ async function processDemoTurn(input:{conversationId:string;text:string;whatsapp
   }
   if(!response)response=inspectionTurn(c.id,input.text,c);
   if(!response)response=await agent.respond(input.text,contextFor(c.id));
-  await addAgentMessage(c.id,response,'voice');await syncLead(c,'Browser simulator',intent.amount);
+  await addAgentMessage(c.id,response,'voice');await syncLead(c,'Browser simulator',intent.isOffer?intent.amount:undefined);
   return {response,action,conversation:c};
 }
 
@@ -319,7 +319,7 @@ app.post('/twilio/whatsapp/inbound',async(req,reply)=>{
   conversations.append(c.id,{id:randomUUID(),role:'buyer',text,channel:'whatsapp',createdAt:now()});
   const match=vehicleFrom(text);if(match)conversations.attachVehicle(c.id,match.id);
   const intent=classifyIntent(text);let response:string|undefined;
-  if((intent.kind==='offer'||(intent.amount&&/offer|pay|give|budget|price|cost|can do/i.test(text)))&&intent.amount&&c.vehicleId){const d=offer(intent.amount,c.vehicleId);if(d.action==='escalate')conversations.flagHuman(c.id,d.reason);conversations.append(c.id,{id:randomUUID(),role:'system',text:'Seller policy decision: '+d.action+'. '+d.reason+(d.counterOffer?(' Counter-offer: '+d.counterOffer+'.'):''),channel:'system',createdAt:now()});response=decisionReply(d);}
+  if(intent.isOffer&&intent.amount&&c.vehicleId){const d=offer(intent.amount,c.vehicleId);if(d.action==='escalate')conversations.flagHuman(c.id,d.reason);conversations.append(c.id,{id:randomUUID(),role:'system',text:'Seller policy decision: '+d.action+'. '+d.reason+(d.counterOffer?(' Counter-offer: '+d.counterOffer+'.'):''),channel:'system',createdAt:now()});response=decisionReply(d);}
   if(intent.kind==='send_whatsapp'&&c.vehicleId){
     try{
       conversations.setWhatsAppHandoff(c.id,{vehicleId:c.vehicleId,to:from,consentRequested:true,consentedAt:now()});
@@ -334,7 +334,7 @@ app.post('/twilio/whatsapp/inbound',async(req,reply)=>{
   conversations.append(c.id,{id:randomUUID(),role:'agent',text:response,channel:'whatsapp',createdAt:now()});
   try{const sent=await sendWhatsAppText(from,response);conversations.attachWhatsApp(c.id,from,sent.status,sent.sid);}
   catch(error){app.log.error({error,conversationId:c.id},'WhatsApp reply failed');conversations.append(c.id,{id:randomUUID(),role:'system',text:'WhatsApp reply could not be sent. The inbound message remains in the conversation history.',channel:'system',createdAt:now()});}
-  await syncLead(c,'WhatsApp',intent.amount);await conversations.flush();return reply.type('text/xml').send('<Response/>');
+  await syncLead(c,'WhatsApp',intent.isOffer?intent.amount:undefined);await conversations.flush();return reply.type('text/xml').send('<Response/>');
 });
 app.post('/twilio/whatsapp/status',async(req,reply)=>{
   if(!validTwilio(req,false,process.env.TWILIO_STATUS_CALLBACK_URL))return reply.code(403).send('Invalid Twilio signature');
