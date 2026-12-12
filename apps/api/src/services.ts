@@ -65,6 +65,7 @@ function twilioClient(){
   if(!sid||!token)throw new Error('Twilio account credentials are not configured.');
   return twilio(sid,token);
 }
+function liveWhatsAppEnabled(){return process.env.DEMO_MODE==='false'||process.env.TWILIO_LIVE_SEND==='true';}
 function statusCallbackUrl(){
   if(process.env.TWILIO_STATUS_CALLBACK_URL)return process.env.TWILIO_STATUS_CALLBACK_URL;
   const base=process.env.PUBLIC_API_URL;
@@ -76,7 +77,7 @@ export async function sendWhatsApp(raw:unknown){
   if(!vehicle||vehicle.status!=='available')throw new Error('Vehicle is unavailable.');
   if(!conversations.get(req.conversationId))throw new Error('Conversation not found.');
   const to=normalizeWhatsAppNumber(req.to);
-  if(process.env.DEMO_MODE!=='false'&&(!process.env.TWILIO_ACCOUNT_SID||!process.env.TWILIO_AUTH_TOKEN||!process.env.TWILIO_WHATSAPP_FROM)){
+  if(!liveWhatsAppEnabled()){
     conversations.attachWhatsApp(req.conversationId,to,'demo_queued');
     return {status:'demo_queued',to,conversationId:req.conversationId,body:`Koin demo: ${vehicle.year} ${vehicle.make} ${vehicle.model} ${vehicle.trim}\nPrice: ${vehicle.currency} ${vehicle.price.toLocaleString()}\n${vehicle.description}`,mediaUrl:vehicle.imageUrl};
   }
@@ -88,7 +89,7 @@ export async function sendWhatsApp(raw:unknown){
 }
 export async function sendWhatsAppText(toRaw:string,body:string){
   const to=normalizeWhatsAppNumber(toRaw);
-  if(process.env.DEMO_MODE!=='false'&&(!process.env.TWILIO_ACCOUNT_SID||!process.env.TWILIO_AUTH_TOKEN||!process.env.TWILIO_WHATSAPP_FROM))return {status:'demo_queued',to};
+  if(!liveWhatsAppEnabled())return {status:'demo_queued',to};
   const callback=statusCallbackUrl();
   const message=await twilioClient().messages.create({from:whatsappFrom(),to:`whatsapp:${to}`,body,...(callback?{statusCallback:callback}:{})});
   return {status:message.status||'queued',sid:message.sid,to};
