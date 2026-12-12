@@ -48,6 +48,22 @@ function phoneFrom(text:string){
 const isYes=(s:string)=>/^(yes|yeah|yep|sure|okay|ok|please do|i agree|go ahead|that's fine)[.! ]*$/i.test(s.trim());
 const isNo=(s:string)=>/^(no|nope|don't|do not|cancel|not now)[.! ]*$/i.test(s.trim());
 
+async function syncLead(c:any,source:string,budget?:number){
+  const phone=String(c.caller||'');
+  if(!/^\\+[1-9]\\d{7,14}$/.test(phone))return;
+  let lead=leads.find(l=>l.conversationId===c.id||l.phone===phone);
+  const vehicle=c.vehicleId?getVehicle(c.vehicleId):undefined;
+  if(!lead){
+    lead={id:'lead-'+randomUUID().slice(0,8),name:'New buyer',phone,whatsapp:c.whatsapp?.to,interest:vehicle?(vehicle.year+' '+vehicle.make+' '+vehicle.model):'Vehicle enquiry',stage:'new',source,lastContactAt:now(),notes:'Automatically created from a Koin conversation.',conversationId:c.id};
+    leads.unshift(lead);
+  }else{
+    lead.conversationId=c.id;lead.lastContactAt=now();if(vehicle)lead.interest=vehicle.year+' '+vehicle.make+' '+vehicle.model;
+    if(c.whatsapp?.to)lead.whatsapp=c.whatsapp.to;if(source==='WhatsApp')lead.source='Phone + WhatsApp';
+  }
+  if(budget&&budget>0)lead.budget=budget;
+  if(c.whatsapp?.to)lead.whatsapp=c.whatsapp.to;
+  await persistBusinessState();
+}
 function contextFor(id:string){
   const c=conversations.get(id)!;const v=c.vehicleId?getVehicle(c.vehicleId):undefined;
   return {businessName:process.env.BUSINESS_NAME||'Koin Motors',
@@ -94,7 +110,7 @@ async function processVoiceTurn(id:string,text:string){
     }else if(handoff.consentRequested)response='Just to confirm, may I send the vehicle photos and details to that WhatsApp number?';
   }
   if(!response)response=await agent.respond(text,contextFor(id));
-  await addAgentMessage(id,response,'voice');
+  await addAgentMessage(id,response,'voice');await syncLead(c,'Phone call',intent.amount);
   return {response,action};
 }
 async function processDemoTurn(input:{conversationId:string;text:string;whatsapp?:string;consent?:boolean}){
@@ -135,7 +151,7 @@ async function processDemoTurn(input:{conversationId:string;text:string;whatsapp
     }
   }
   if(!response)response=await agent.respond(input.text,contextFor(c.id));
-  await addAgentMessage(c.id,response,'voice');
+  await addAgentMessage(c.id,response,'voice');await syncLead(c,'Browser simulator',intent.amount);
   return {response,action,conversation:c};
 }
 
@@ -179,14 +195,14 @@ app.post('/api/negotiate',{preHandler:adminOnly},async(req)=>{const i=z.object({
 app.get('/api/calls',{preHandler:adminOnly},async()=>conversations.list().slice().reverse());
 app.get('/api/conversations',{preHandler:adminOnly},async()=>conversations.list().slice().sort((a,b)=>b.startedAt.localeCompare(a.startedAt)));
 app.get('/api/conversations/:id',{preHandler:adminOnly},async(req,reply)=>{const c=conversations.get((req.params as any).id);if(!c)return reply.code(404).send({error:'Conversation not found'});return c;});
-app.post('/api/demo/conversation',{preHandler:adminOnly},async(req)=>{const input=z.object({caller:z.string().default('+2348000000000')}).parse(req.body||{});const c=conversations.create('KOIN-'+randomUUID().slice(0,8).toUpperCase(),input.caller);await conversations.flush();return c;});
+app.post('/api/demo/conversation',{preHandler:adminOnly},async(req)=>{const input=z.object({caller:z.string().default('+2348000000000')}).parse(req.body||{});const c=conversations.create('KOIN-'+randomUUID().slice(0,8).toUpperCase(),input.caller);await syncLead(c,'Browser simulator');await conversations.flush();return c;});
 app.post('/api/demo/message',{preHandler:adminOnly},async(req)=>processDemoTurn(z.object({conversationId:z.string(),text:z.string().min(1),whatsapp:z.string().optional(),consent:z.boolean().optional()}).parse(req.body)));
 
 app.post('/twilio/voice',async(req,reply)=>{
   if(!validTwilio(req))return reply.code(403).send('Invalid Twilio signature');
   if(process.env.TWILIO_CONVERSATION_RELAY_ENABLED!=='true')return reply.code(503).send('Twilio Conversation Relay is not enabled.');
   const body=req.body as any,callSid=body?.CallSid;if(!callSid)return reply.code(400).send('Missing CallSid');
-  const id='CALL-'+callSid;conversations.create(id,body?.From||'unknown');await conversations.flush();
+  const id='CALL-'+callSid;const call=conversations.create(id,body?.From||'unknown');await syncLead(call,'Phone call');await conversations.flush();
   const wsBase=publicWs||(publicApi?publicApi.replace(/^https:/,'wss:').replace(/^http:/,'ws:'):'');
   if(!wsBase)return reply.code(503).send('Set PUBLIC_API_URL or PUBLIC_WS_URL to the public deployment.');
   const action=publicApi?publicApi+'/twilio/connect/action':'/twilio/connect/action';
@@ -231,7 +247,7 @@ app.post('/twilio/whatsapp/inbound',async(req,reply)=>{
   conversations.append(c.id,{id:randomUUID(),role:'agent',text,response,channel:'whatsapp',createdAt:now()});
   try{const sent=await sendWhatsAppText(from,response);conversations.attachWhatsApp(c.id,from,sent.status,sent.sid);}
   catch(error){app.log.error({error,conversationId:c.id},'WhatsApp reply failed');conversations.append(c.id,{id:randomUUID(),role:'system',text:'WhatsApp reply could not be sent. The inbound message remains in the conversation history.',channel:'system',createdAt:now()});}
-  await conversations.flush();return reply.type('text/xml').send('<Response/>');
+  await syncLead(c,'WhatsApp',intent.amount);await conversations.flush();return reply.type('text/xml').send('<Response/>');
 });
 app.post('/twilio/whatsapp/status',async(req,reply)=>{
   if(!validTwilio(req))return reply.code(403).send('Invalid Twilio signature');
