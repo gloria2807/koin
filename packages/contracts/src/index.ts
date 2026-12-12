@@ -1,7 +1,7 @@
 import { z } from 'zod';
 export const VehicleSchema=z.object({id:z.string(),make:z.string(),model:z.string(),year:z.number().int(),trim:z.string().default(''),price:z.number().positive(),currency:z.string().default('NGN'),minimumPrice:z.number().positive().optional(),status:z.enum(['available','reserved','sold']),mileageKm:z.number().nonnegative(),transmission:z.string(),fuel:z.string(),color:z.string(),description:z.string(),imageUrl:z.string().url().optional(),features:z.array(z.string()).default([])});
 export type Vehicle=z.infer<typeof VehicleSchema>;
-export const LeadSchema=z.object({id:z.string(),name:z.string(),phone:z.string(),whatsapp:z.string().optional(),budget:z.number().optional(),interest:z.string(),stage:z.enum(['new','contacted','qualified','inspection','won','lost']),source:z.string(),lastContactAt:z.string(),notes:z.string().default('')});
+export const LeadSchema=z.object({id:z.string(),name:z.string(),phone:z.string(),whatsapp:z.string().optional(),budget:z.number().optional(),interest:z.string(),stage:z.enum(['new','contacted','qualified','inspection','won','lost']),source:z.string(),lastContactAt:z.string(),notes:z.string().default(''),conversationId:z.string().optional()});
 export type Lead=z.infer<typeof LeadSchema>;
 export const NegotiationPolicySchema=z.object({vehicleId:z.string(),askingPrice:z.number().positive(),minimumPrice:z.number().positive(),autoAcceptAt:z.number().positive(),counterStep:z.number().positive(),requiresApprovalBelow:z.number().positive()});
 export type NegotiationPolicy=z.infer<typeof NegotiationPolicySchema>;
