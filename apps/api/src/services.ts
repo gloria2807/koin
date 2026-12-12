@@ -112,7 +112,7 @@ export async function configureTwilioNumber():Promise<{voiceConfigured:boolean;v
     if(!number)throw new Error('TWILIO_PHONE_NUMBER was not found in the configured Twilio account.');
     voiceUrl=base+'/twilio/voice';
     const statusUrl=base+'/twilio/voice/status';
-    await client.incomingPhoneNumbers(number.sid).update({voiceUrl,voiceMethod:'POST',statusCallback:statusUrl,statusCallbackMethod:'POST',statusCallbackEvent:['initiated','ringing','answered','completed']});
+    await client.incomingPhoneNumbers(number.sid).update({voiceUrl,voiceMethod:'POST',statusCallback:statusUrl,statusCallbackMethod:'POST'});
     voiceConfigured=true;
   }
   let whatsappInboundConfigured=false;
