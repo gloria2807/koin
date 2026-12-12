@@ -85,7 +85,7 @@ async function addAgentMessage(id:string,text:string,channel:'voice'|'whatsapp')
   await conversations.flush();
 }
 function inspectionTurn(id:string,text:string,c:any){
-  const hasTime=/\\b(today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|morning|afternoon|evening|weekend|next week|january|february|march|april|may|june|july|august|september|october|november|december|am|pm)\\b|\\b\\d{1,2}:\\d{2}\\b/i.test(text);
+  const hasTime=/\b(today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|morning|afternoon|evening|weekend|next week|january|february|march|april|may|june|july|august|september|october|november|december|am|pm)\b|\b\d{1,2}:\d{2}\b/i.test(text);
   if(c.inspectionRequest?.status==='collecting_time'){
     if(!hasTime)return 'What day and time would work for your inspection? You can say something like Saturday morning or tomorrow at 2 pm.';
     conversations.setInspectionRequest(id,{...c.inspectionRequest,status:'requested',requestedTime:text});
