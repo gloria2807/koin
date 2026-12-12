@@ -52,7 +52,7 @@ The current single-dealership runtime persists inventory, policies and leads in 
 ## 4. Configure Twilio Voice
 
 1. Enable Conversation Relay and accept the required AI/ML addendum in Twilio.
-2. With TWILIO_AUTO_CONFIGURE_NUMBER=true and TWILIO_PHONE_NUMBER set, Koin assigns the incoming Voice webhook to POST https://YOUR_API_DOMAIN/twilio/voice at API startup. Set auto-configuration to false if you prefer to configure the number manually.
+2. With TWILIO_AUTO_CONFIGURE_NUMBER=true and TWILIO_PHONE_NUMBER set, Koin assigns the incoming Voice webhook to POST https://YOUR_API_DOMAIN/twilio/voice at API startup. If you set auto-configuration to false, configure both the incoming Voice webhook POST https://YOUR_API_DOMAIN/twilio/voice and the call status callback POST https://YOUR_API_DOMAIN/twilio/voice/status manually.
 3. Keep request signature validation enabled.
 4. Confirm the WebSocket URL wss://YOUR_API_DOMAIN/twilio/relay is publicly reachable.
 5. Place a real test call and verify setup, prompt, interrupt and reconnect events.
