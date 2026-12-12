@@ -47,9 +47,9 @@ Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY on the API server only. When Supa
 
 1. Deploy the API to a public HTTPS host with WebSocket support.
 2. Set PUBLIC_API_URL and PUBLIC_WS_URL.
-3. Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_CONVERSATION_RELAY_ENABLED=true.
+3. Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER and TWILIO_CONVERSATION_RELAY_ENABLED=true.
 4. Enable Conversation Relay and accept the required AI/ML addendum in the Twilio Console.
-5. Set the Twilio number's incoming Voice webhook to POST https://YOUR_API_DOMAIN/twilio/voice.
+5. Koin assigns the number's Voice webhook automatically when TWILIO_AUTO_CONFIGURE_NUMBER=true. Set it to false only if you plan to configure the webhook manually.
 6. Keep TWILIO_WEBHOOK_VALIDATE=true and test a real inbound call.
 
 The WebSocket endpoint validates Twilio signatures and uses application reconnect to restore the same conversation session after a temporary connection drop.
