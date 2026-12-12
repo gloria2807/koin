@@ -84,8 +84,12 @@ export async function sendWhatsApp(raw:unknown){
   const body=`${vehicle.year} ${vehicle.make} ${vehicle.model} ${vehicle.trim}\nPrice: ${vehicle.currency} ${vehicle.price.toLocaleString()}\nMileage: ${vehicle.mileageKm.toLocaleString()} km\nTransmission: ${vehicle.transmission}\nColour: ${vehicle.color}\n\n${vehicle.description}\n\nReply here if you'd like to arrange an inspection.`;
   const callback=statusCallbackUrl();
   const mediaTemplate=process.env.TWILIO_WHATSAPP_CONTENT_SID;const textTemplate=process.env.TWILIO_WHATSAPP_TEXT_CONTENT_SID;
-  const useMediaTemplate=!!(vehicle.imageUrl&&mediaTemplate);const contentSid=useMediaTemplate?mediaTemplate:(!vehicle.imageUrl?textTemplate:undefined);
-  const contentVariables=useMediaTemplate?{"1":vehicle.imageUrl!,"2":vehicle.year+' '+vehicle.make+' '+vehicle.model+' '+vehicle.trim,"3":vehicle.currency+' '+vehicle.price.toLocaleString(),"4":vehicle.description.slice(0,300)}:{"1":vehicle.year+' '+vehicle.make+' '+vehicle.model+' '+vehicle.trim,"2":vehicle.currency+' '+vehicle.price.toLocaleString(),"3":vehicle.description.slice(0,300)};
+  const mediaBase=(process.env.TWILIO_WHATSAPP_MEDIA_BASE_URL||'').replace(/\\/$/,'');
+  const imagePath=vehicle.imageUrl&&mediaBase&&vehicle.imageUrl.startsWith(mediaBase+'/')?vehicle.imageUrl.slice(mediaBase.length+1):undefined;
+  if(process.env.DEMO_MODE==='false'&&vehicle.imageUrl&&!imagePath)throw new Error('This vehicle image must be hosted under TWILIO_WHATSAPP_MEDIA_BASE_URL to use the approved WhatsApp media template.');
+  const useMediaTemplate=!!(imagePath&&mediaTemplate);const contentSid=useMediaTemplate?mediaTemplate:(!vehicle.imageUrl?textTemplate:undefined);
+  const vehicleName=vehicle.year+' '+vehicle.make+' '+vehicle.model+' '+vehicle.trim;const price=vehicle.currency+' '+vehicle.price.toLocaleString();
+  const contentVariables=useMediaTemplate?{"1":imagePath!,"2":vehicleName,"3":price,"4":vehicle.description.slice(0,300)}:{"1":vehicleName,"2":price,"3":vehicle.description.slice(0,300)};
   const message=await twilioClient().messages.create({from:whatsappFrom(),to:`whatsapp:${to}`,...(contentSid?{contentSid,contentVariables:JSON.stringify(contentVariables)}:{body,...(vehicle.imageUrl?{mediaUrl:[vehicle.imageUrl]}:{})}),...(callback?{statusCallback:callback}:{})});
   conversations.attachWhatsApp(req.conversationId,to,message.status||'queued',message.sid);
   return {status:message.status||'queued',sid:message.sid,to,conversationId:req.conversationId};
