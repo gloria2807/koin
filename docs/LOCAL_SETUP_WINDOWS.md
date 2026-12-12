@@ -16,6 +16,6 @@ For persistent local data, apply all SQL migrations in supabase/migrations and s
 
 For real Twilio calls, deploy the API to a public HTTPS/WSS host, set PUBLIC_API_URL and PUBLIC_WS_URL, enable Conversation Relay in Twilio, set TWILIO_CONVERSATION_RELAY_ENABLED=true and TWILIO_PHONE_NUMBER. Koin assigns the number's Voice webhook automatically unless TWILIO_AUTO_CONFIGURE_NUMBER=false. Localhost is not reachable by Twilio.
 
-For WhatsApp delivery, configure a Twilio WhatsApp sender and set TWILIO_WHATSAPP_FROM. Demo mode simulates sends by default; set TWILIO_LIVE_SEND=true only when you intentionally want a real message sent. A normal Twilio phone number does not automatically become a WhatsApp sender. Sandbox recipients must join the Twilio Sandbox.
+For WhatsApp delivery, configure a Twilio WhatsApp sender and set TWILIO_WHATSAPP_FROM. Demo mode simulates sends by default; set TWILIO_LIVE_SEND=true only when you intentionally want a real message sent. A normal Twilio phone number does not automatically become a WhatsApp sender. For production phone-to-WhatsApp handoffs, create and approve media and text Content templates and set TWILIO_WHATSAPP_CONTENT_SID and TWILIO_WHATSAPP_TEXT_CONTENT_SID. Sandbox recipients must join the Twilio Sandbox.
 
 If Windows says scripts are disabled, use a normal PowerShell terminal with Corepack or run commands from Windows Terminal. Do not change the machine-wide execution policy just for this project.
