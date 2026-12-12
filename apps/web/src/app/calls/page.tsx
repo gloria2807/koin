@@ -28,9 +28,9 @@ export default function Calls(){
     const Speech=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition;
     if(!Speech){setToast('Speech recognition is not available in this browser. Use Chrome or Edge, or continue by typing.');return;}
     if(!id){setToast('Start a conversation first.');return;}
-    const instance=new Speech();instance.lang='en-NG';instance.continuous=true;instance.interimResults=false;
+    const instance=new Speech();instance.lang='en-US';instance.continuous=true;instance.interimResults=false;
     instance.onresult=(event:any)=>{const result=event.results[event.results.length-1];const transcript=String(result?.[0]?.transcript||'').trim();if(transcript)void submitMessage(transcript);};
-    instance.onerror=(event:any)=>{if(event.error!=='no-speech'&&event.error!=='aborted')setToast('Microphone error: '+event.error);};
+    instance.onerror=(event:any)=>{if(event.error==='not-allowed'||event.error==='service-not-allowed'){stopMic();setToast('Allow microphone access in your browser, then try again.');return;}if(event.error!=='no-speech'&&event.error!=='aborted')setToast('Microphone error: '+event.error);};
     instance.onend=()=>{if(micOnRef.current){try{instance.start()}catch{}}};
     recognition.current=instance;micOnRef.current=true;setMicOn(true);
     try{instance.start();setToast('Microphone is on. Speak naturally to Koin.')}catch{setToast('Could not start microphone recognition.')}
