@@ -1,7 +1,7 @@
 import {GoogleGenAI} from '@google/genai';
 export type AgentVehicle={id:string;make:string;model:string;year:number;price:number;currency:string;status:string;description:string;trim?:string;color?:string;mileageKm?:number;transmission?:string;features?:string[]};
 export type AgentContext={inventory:AgentVehicle[];businessName:string;history?:Array<{role:'buyer'|'agent'|'system';text:string}>;selectedVehicle?:AgentVehicle;language?:string};
-export type AgentIntent={kind:'inventory_search'|'send_whatsapp'|'offer'|'general';vehicleId?:string;query?:string;amount?:number;whatsapp?:string;consent?:boolean};
+export type AgentIntent={kind:'inventory_search'|'send_whatsapp'|'offer'|'general';vehicleId?:string;query?:string;amount?:number;isOffer?:boolean;whatsapp?:string;consent?:boolean};
 export class SalesAgent {
  private ai?:GoogleGenAI;
  constructor(apiKey?:string,private model='gemini-2.5-flash'){if(apiKey)this.ai=new GoogleGenAI({apiKey});}
