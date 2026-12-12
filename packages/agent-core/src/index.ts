@@ -31,7 +31,13 @@ export class SalesAgent {
  }
 }
 export function classifyIntent(text:string):AgentIntent {
- const amount=text.match(/(?:₦|ngn|naira)?\\s*([0-9][0-9,.]*)\\s*(million|m)?/i);
- const n=amount?Number(amount[1].replace(/,/g,''))*(/million|\\bm\\b/i.test(amount[2]||'')?1_000_000:1):undefined;
- return {kind:/whatsapp|send (?:me )?(?:the )?(?:photo|picture|details)/i.test(text)?'send_whatsapp':n&&/offer|pay|give|budget|price/i.test(text)?'offer':/show|find|looking for|inventory|have any|do you have|have you got|is there/i.test(text)?'inventory_search':'general',amount:n};
+ const explicit=text.match(/(?:₦|ngn|naira)\\s*([0-9][0-9,.]*)\\s*(million|m)?/i);
+ const named=text.match(/(?:offer|pay|give|budget|price|cost|can do)\\D{0,24}([0-9][0-9,.]*)\\s*(million|m)?\\b/i);
+ const scaled=text.match(/([0-9][0-9,.]*)\\s*(million|m)\\b/i);
+ const amount=explicit||named||scaled;
+ const unit=amount?.[2]||'';
+ const n=amount?Number(amount[1].replace(/,/g,''))*(/million|m/i.test(unit)?1_000_000:1):undefined;
+ const isOffer=!!n&&(/offer|pay|give|budget|price|cost|can do/i.test(text)||!!explicit||!!scaled);
+ const kind=/whatsapp|send (?:me )?(?:the )?(?:photo|picture|details)/i.test(text)?'send_whatsapp':isOffer?'offer':/show|find|looking for|inventory|have any|do you have|have you got|is there/i.test(text)?'inventory_search':'general';
+ return {kind,amount:n};
 }
