@@ -84,7 +84,7 @@ export async function sendWhatsApp(raw:unknown){
   const body=`${vehicle.year} ${vehicle.make} ${vehicle.model} ${vehicle.trim}\nPrice: ${vehicle.currency} ${vehicle.price.toLocaleString()}\nMileage: ${vehicle.mileageKm.toLocaleString()} km\nTransmission: ${vehicle.transmission}\nColour: ${vehicle.color}\n\n${vehicle.description}\n\nReply here if you'd like to arrange an inspection.`;
   const callback=statusCallbackUrl();
   const mediaTemplate=process.env.TWILIO_WHATSAPP_CONTENT_SID;const textTemplate=process.env.TWILIO_WHATSAPP_TEXT_CONTENT_SID;
-  const mediaBase=(process.env.TWILIO_WHATSAPP_MEDIA_BASE_URL||'').replace(/\\/$/,'');
+  const mediaBase=(process.env.TWILIO_WHATSAPP_MEDIA_BASE_URL||'').replace(/\/$/,'');
   const imagePath=vehicle.imageUrl&&mediaBase&&vehicle.imageUrl.startsWith(mediaBase+'/')?vehicle.imageUrl.slice(mediaBase.length+1):undefined;
   if(process.env.DEMO_MODE==='false'&&vehicle.imageUrl&&!imagePath)throw new Error('This vehicle image must be hosted under TWILIO_WHATSAPP_MEDIA_BASE_URL to use the approved WhatsApp media template.');
   const useMediaTemplate=!!(imagePath&&mediaTemplate);const contentSid=useMediaTemplate?mediaTemplate:(!vehicle.imageUrl?textTemplate:undefined);
