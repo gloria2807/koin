@@ -27,6 +27,10 @@ describe('SalesAgent conversation context',()=>{
     expect(reply).toContain('WhatsApp');
     expect(reply).toContain('2022 Toyota Camry');
   });
+  it('confirms a selected inventory match with the listed price',async()=>{
+    const reply=await agent.respond('Do you have a 2022 Camry?',{businessName:'Koin Motors',inventory,selectedVehicle:inventory[0]});
+    expect(reply).toContain('2022 Toyota Camry');expect(reply).toContain('18,500,000');
+  });
   it('answers availability from the selected inventory record',async()=>{
     const reply=await agent.respond('Is it still available?',{businessName:'Koin Motors',inventory,selectedVehicle:inventory[0]});
     expect(reply).toContain('available');
