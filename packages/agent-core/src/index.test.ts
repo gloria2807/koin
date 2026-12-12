@@ -8,17 +8,17 @@ describe('classifyIntent',()=>{
     expect(classifyIntent('Do you have a 2022 Camry?').kind).toBe('inventory_search');
   });
   it('does not mistake the model year in a price question for an offer',()=>{
-    expect(classifyIntent('What is the price of a 2022 Camry?').amount).toBeUndefined();
+    const intent=classifyIntent('What is the price of a 2022 Camry?');expect(intent.amount).toBeUndefined();expect(intent.isOffer).toBe(false);
   });
   it('extracts a quoted price when the amount follows the word price',()=>{
-    expect(classifyIntent('The price is 17 million').amount).toBe(17000000);
+    const intent=classifyIntent('The price is 17 million');expect(intent.amount).toBe(17000000);expect(intent.isOffer).toBe(false);
   });
   it('extracts an offer amount expressed in millions',()=>{
-    expect(classifyIntent('I can pay 17 million').amount).toBe(17000000);
+    const intent=classifyIntent('I can pay 17 million');expect(intent.amount).toBe(17000000);expect(intent.isOffer).toBe(true);
   });
   it('keeps the offer amount when the buyer also requests WhatsApp',()=>{
     const intent=classifyIntent('I can pay 17 million and send me the pictures on WhatsApp');
-    expect(intent.kind).toBe('send_whatsapp');expect(intent.amount).toBe(17000000);
+    expect(intent.kind).toBe('send_whatsapp');expect(intent.amount).toBe(17000000);expect(intent.isOffer).toBe(true);
   });
 });
 describe('SalesAgent conversation context',()=>{
