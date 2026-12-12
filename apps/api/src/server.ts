@@ -136,7 +136,7 @@ async function processVoiceTurn(id:string,text:string,language?:string,onProgres
         onProgress?.('I will send the vehicle details to WhatsApp now. We can keep talking while it goes through.');conversations.setWhatsAppHandoff(id,{...handoff,consentedAt:now()});const sent=await sendWhatsApp({conversationId:id,vehicleId:handoff.vehicleId,to:handoff.to,consent:true});
         action={type:'whatsapp',result:sent};conversations.append(id,{id:randomUUID(),role:'system',text:'WhatsApp message submitted with status: '+sent.status+'. SID: '+(sent.sid||'demo'),channel:'system',createdAt:now()});conversations.setWhatsAppHandoff(id,undefined);
         response=appendResponse(response,sent.status==='demo_queued'?'The local demo prepared the WhatsApp handoff. A real message will be sent when Twilio WhatsApp is connected. We can keep talking.':'I have submitted the vehicle details to WhatsApp. The current message status is '+sent.status+'. We can keep talking while it is processed.');
-      }catch(e){response='I could not send that WhatsApp message: '+(e instanceof Error?e.message:'provider error')+'. The call is still active, and we can try again.';}
+      }catch(e){response=appendResponse(response,'I could not send that WhatsApp message: '+(e instanceof Error?e.message:'provider error')+'. The call is still active, and we can try again.');}
     }else if(handoff.consentRequested)response=appendResponse(response,'Just to confirm, may I send the vehicle photos and details to that WhatsApp number?');
   }
   if(!response)response=inspectionTurn(id,text,c);
@@ -151,7 +151,7 @@ async function processDemoTurn(input:{conversationId:string;text:string;whatsapp
   const intent=classifyIntent(input.text);let response:string|undefined,action:any;
   if(match)action={type:'inventory_found',vehicle:{id:match.id,make:match.make,model:match.model,year:match.year,price:match.price}};
   if((intent.kind==='offer'||(intent.amount&&/offer|pay|give|budget|price|cost|can do/i.test(input.text)))&&intent.amount&&c.vehicleId){
-    const d=offer(intent.amount,c.vehicleId);if(d.action==='escalate')conversations.flagHuman(c.id,d.reason);if(d.action==='escalate')conversations.flagHuman(c.id,d.reason);
+    const d=offer(intent.amount,c.vehicleId);if(d.action==='escalate')conversations.flagHuman(c.id,d.reason);
     conversations.append(c.id,{id:randomUUID(),role:'system',text:'Seller policy decision: '+d.action+'. '+d.reason+(d.counterOffer?(' Counter-offer: '+d.counterOffer+'.'):''),channel:'system',createdAt:now()});
     action={type:'negotiation',decision:d};response=decisionReply(d);
   }
@@ -165,7 +165,7 @@ async function processDemoTurn(input:{conversationId:string;text:string;whatsapp
         conversations.setWhatsAppHandoff(c.id,{vehicleId:c.vehicleId,to:input.whatsapp,consentRequested:true,consentedAt:now()});const sent=await sendWhatsApp({conversationId:c.id,vehicleId:c.vehicleId,to:input.whatsapp,consent:true});
         action={type:'whatsapp',result:sent};conversations.append(c.id,{id:randomUUID(),role:'system',text:'WhatsApp message submitted with status: '+sent.status+'. SID: '+(sent.sid||'demo'),channel:'system',createdAt:now()});conversations.setWhatsAppHandoff(c.id,undefined);
         response=appendResponse(response,sent.status==='demo_queued'?'The local demo prepared the WhatsApp handoff. Connect a Twilio WhatsApp sender to deliver it for real.':'I have submitted the vehicle details to WhatsApp. Current status: '+sent.status+'. The conversation remains open.');
-      }catch(e){response=e instanceof Error?e.message:'WhatsApp send failed.';}
+      }catch(e){response=appendResponse(response,e instanceof Error?e.message:'WhatsApp send failed.');}
     }else if(handoff?.to&&handoff.consentRequested&&isYes(input.text)){
       try{
         conversations.setWhatsAppHandoff(c.id,{...handoff,consentedAt:now()});const sent=await sendWhatsApp({conversationId:c.id,vehicleId:handoff.vehicleId,to:handoff.to,consent:true});
@@ -289,7 +289,7 @@ app.post('/twilio/whatsapp/inbound',async(req,reply)=>{
       conversations.append(c.id,{id:randomUUID(),role:'system',text:'Buyer requested vehicle media on WhatsApp. Message submitted with status: '+sent.status+'. SID: '+(sent.sid||'demo'),channel:'system',createdAt:now()});
       conversations.setWhatsAppHandoff(c.id,undefined);
       response=appendResponse(response,sent.status==='demo_queued'?'The local demo prepared the vehicle details.':'I have submitted the vehicle photos and details. Current status: '+sent.status+'.');
-    }catch(error){response='I could not send the vehicle details right now. '+(error instanceof Error?error.message:'Please try again.');}
+    }catch(error){response=appendResponse(response,'I could not send the vehicle details right now. '+(error instanceof Error?error.message:'Please try again.'));}
   }else if(intent.kind==='send_whatsapp')response=appendResponse(response,'Which vehicle would you like me to send? Tell me the make or model and I will find it.');
   else if(!response)response=inspectionTurn(c.id,text,c)||await agent.respond(text,contextFor(c.id));
   conversations.append(c.id,{id:randomUUID(),role:'agent',text,response,channel:'whatsapp',createdAt:now()});
