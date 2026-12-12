@@ -22,11 +22,11 @@ The browser simulator can use the browser's Web Speech API for microphone input 
 - The initial Messages API status is recorded. Later callbacks update queued, sent, delivered, read, failed or undelivered status. Koin does not claim delivery merely because Twilio accepted the API request.
 - If sending fails, Koin explains the failure and continues the call.
 
-Configure the Twilio WhatsApp sender in TWILIO_WHATSAPP_FROM. Demo mode simulates sends by default; set TWILIO_LIVE_SEND=true only for an intentional live-message test. Production mode sends live messages. For the Twilio Sandbox, use the sandbox sender and ensure every test recipient has joined the sandbox. A phone number with SMS/MMS capability is not automatically a WhatsApp sender.
+Configure the Twilio WhatsApp sender in TWILIO_WHATSAPP_FROM. For production phone-to-WhatsApp handoffs, create and approve two Twilio Content templates: a media template and a text-only fallback. Set their SIDs in TWILIO_WHATSAPP_CONTENT_SID and TWILIO_WHATSAPP_TEXT_CONTENT_SID. The media template must contain a media header and body placeholders {{1}} vehicle name, {{2}} listed price, {{3}} description, and {{4}} image URL. The text template uses {{1}} vehicle name, {{2}} listed price and {{3}} description. Demo mode simulates sends by default; set TWILIO_LIVE_SEND=true only for an intentional live-message test. Production mode sends live messages. For the Twilio Sandbox, use the sandbox sender and ensure every test recipient has joined the sandbox. A phone number with SMS/MMS capability is not automatically a WhatsApp sender.
 
 If TWILIO_MESSAGING_SERVICE_SID is set, Koin configures that Messaging Service's inbound webhook to POST https://api.example.com/twilio/whatsapp/inbound on startup. Otherwise, set the inbound webhook manually in Twilio. Set the status callback to POST https://api.example.com/twilio/whatsapp/status, or leave TWILIO_STATUS_CALLBACK_URL empty to use the API's default callback URL. Inbound WhatsApp replies are linked to the most recent conversation associated with that WhatsApp number and continue the same transcript.
 
-Production WhatsApp use requires an approved sender, recipient opt-in and any applicable templates or Meta/Twilio messaging requirements. Free-form replies may be restricted outside the customer service window.
+WhatsApp business-initiated messages outside the 24-hour customer-service window require an approved template. A buyer giving a WhatsApp number during a phone call does not itself open the WhatsApp service window. Production WhatsApp use also requires an approved sender, recipient opt-in and applicable Meta/Twilio messaging requirements. Free-form replies may be restricted outside the customer service window.
 
 ## Language configuration
 
