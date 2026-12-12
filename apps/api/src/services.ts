@@ -104,7 +104,8 @@ export async function configureTwilioNumber():Promise<{configured:boolean;voiceU
   const number=matches[0];
   if(!number)throw new Error('TWILIO_PHONE_NUMBER was not found in the configured Twilio account.');
   const voiceUrl=process.env.PUBLIC_API_URL.replace(/\/$/,'')+'/twilio/voice';
-  await client.incomingPhoneNumbers(number.sid).update({voiceUrl,voiceMethod:'POST',statusCallback:process.env.PUBLIC_API_URL.replace(/\\/$/,'')+'/twilio/voice/status',statusCallbackMethod:'POST',statusCallbackEvent:['initiated','ringing','answered','completed']});
+  const statusUrl=voiceUrl.replace('/twilio/voice','/twilio/voice/status');
+  await client.incomingPhoneNumbers(number.sid).update({voiceUrl,voiceMethod:'POST',statusCallback:statusUrl,statusCallbackMethod:'POST',statusCallbackEvent:['initiated','ringing','answered','completed']});
   return {configured:true,voiceUrl};
 }
 export function isDatabaseConnected(){return !!db;}
