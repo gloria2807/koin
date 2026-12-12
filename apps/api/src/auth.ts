@@ -7,7 +7,8 @@ function safeEqual(a:string,b:string){
   return left.length===right.length&&timingSafeEqual(left,right);
 }
 export function adminCredentialsConfigured(){
-  return !!(process.env.KOIN_ADMIN_EMAIL&&process.env.KOIN_ADMIN_PASSWORD&&process.env.KOIN_ADMIN_PASSWORD.length>=12&&process.env.JWT_SECRET&&process.env.JWT_SECRET.length>=32);
+  const email=process.env.KOIN_ADMIN_EMAIL||'';const password=process.env.KOIN_ADMIN_PASSWORD||'';const secret=process.env.JWT_SECRET||'';
+  return !!(email&&email!=='owner@example.com'&&password.length>=12&&!password.includes('replace-with')&&secret.length>=32&&!secret.includes('replace-with'));
 }
 export function authenticateAdmin(email:string,password:string){
   const expectedEmail=process.env.KOIN_ADMIN_EMAIL||'';
