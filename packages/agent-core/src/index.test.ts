@@ -15,7 +15,11 @@ describe('SalesAgent conversation context',()=>{
     expect(reply).toContain('WhatsApp');
     expect(reply).toContain('2022 Toyota Camry');
   });
-  it('answers availability from the selected inventory record',async()=>{\n    const reply=await agent.respond('Is it still available?',{businessName:'Koin Motors',inventory,selectedVehicle:inventory[0]});\n    expect(reply).toContain('available');\n  });\n  it('does not invent specifications that are missing from inventory',async()=>{
+  it('answers availability from the selected inventory record',async()=>{
+    const reply=await agent.respond('Is it still available?',{businessName:'Koin Motors',inventory,selectedVehicle:inventory[0]});
+    expect(reply).toContain('available');
+  });
+  it('does not invent specifications that are missing from inventory',async()=>{
     const reply=await agent.respond('What is the engine size?',{businessName:'Koin Motors',inventory,selectedVehicle:inventory[0]});
     expect(reply).toContain("don't have");
   });
