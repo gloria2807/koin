@@ -222,7 +222,7 @@ app.post('/twilio/whatsapp/inbound',async(req,reply)=>{
   if(!validTwilio(req))return reply.code(403).send('Invalid Twilio signature');
   const body=req.body as any,from=String(body?.From||'').replace(/^whatsapp:/i,''),text=String(body?.Body||'').trim();
   if(!from||!text)return reply.type('text/xml').send('<Response/>');
-  let c=conversations.findByWhatsApp(from);if(!c)c=conversations.create('WA-'+(body?.MessageSid||randomUUID()),from);
+  let c=conversations.findByWhatsApp(from);if(!c)c=conversations.create('WA-'+(body?.MessageSid||randomUUID()),from);else conversations.reopen(c.id);
   conversations.append(c.id,{id:randomUUID(),role:'buyer',text,channel:'whatsapp',createdAt:now()});
   const match=vehicleFrom(text);if(match)conversations.attachVehicle(c.id,match.id);
   const intent=classifyIntent(text);let response:string;
@@ -236,8 +236,8 @@ app.post('/twilio/whatsapp/inbound',async(req,reply)=>{
 app.post('/twilio/whatsapp/status',async(req,reply)=>{
   if(!validTwilio(req))return reply.code(403).send('Invalid Twilio signature');
   const body=req.body as any,sid=String(body?.MessageSid||body?.SmsSid||''),status=String(body?.EventType||body?.MessageStatus||body?.SmsStatus||'unknown').toLowerCase();
-  if(sid)conversations.updateDelivery(sid,status);await conversations.flush();
-  return {received:true,status,conversationId:conversations.list().find(c=>c.whatsapp?.sid===sid)?.id};
+  const updated=sid?conversations.updateDelivery(sid,status):undefined;await conversations.flush();
+  return {received:true,status,conversationId:updated?.id};
 });
 app.post('/api/whatsapp/send',{preHandler:adminOnly},async(req)=>sendWhatsApp(req.body));
 
