@@ -80,5 +80,6 @@ Then test:
 - WhatsApp inbound reply linked to the same conversation.
 - Delivery callbacks, invalid number, unavailable inventory and provider failure.
 - Offer accept, counter, reject and human escalation.
+- Inspection request capture and seller confirmation/decline from the conversation record.
 
 Credentials alone are not sufficient: the API and web app must be deployed, Supabase migrations applied, Twilio webhooks assigned, Conversation Relay enabled, and the WhatsApp sender onboarded.
