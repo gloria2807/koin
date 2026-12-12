@@ -13,7 +13,7 @@ export default function Calls(){
   const recognition=useRef<any>(null);const micOnRef=useRef(false);const busyRef=useRef(false);const whatsappRef=useRef('');const consentRef=useRef(false);
   useEffect(()=>{whatsappRef.current=whatsapp},[whatsapp]);useEffect(()=>{consentRef.current=consent},[consent]);
   function speak(value:string){if(typeof window==='undefined'||!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(value);utterance.lang='en-US';utterance.rate=1;window.speechSynthesis.speak(utterance);}
-  async function start(){try{const c=await api<any>('/api/demo/conversation',{method:'POST',body:JSON.stringify({caller:'+2348000000000'})});setId(c.id);setMsgs([{role:'agent',text:'Hello! Thanks for calling Koin Motors. What vehicle can I help you find today?'}]);setToast('Conversation started. You can type or use your microphone.');}catch(e:any){setToast(e.message)}}
+  async function start(){try{const c=await api<any>('/api/demo/conversation',{method:'POST',body:JSON.stringify({caller:'+2348000000000'})});setId(c.id);setMsgs((c.messages||[]).map((m:any)=>({role:m.role,text:m.text})));setToast('Conversation started. You can type or use your microphone.');}catch(e:any){setToast(e.message)}}
   async function submitMessage(value:string){
     if(!value.trim()||!id||busyRef.current)return;busyRef.current=true;setMsgs(m=>[...m,{role:'buyer',text:value}]);setText('');setBusy(true);
     try{
@@ -36,7 +36,7 @@ export default function Calls(){
     try{instance.start();setToast('Microphone is on. Speak naturally to Koin.')}catch{setToast('Could not start microphone recognition.')}
   }
   function stopMic(){micOnRef.current=false;setMicOn(false);try{recognition.current?.stop()}catch{}recognition.current=null;}
-  function end(){stopMic();window.speechSynthesis?.cancel();setId('');setMsgs([]);setToast('Local conversation ended.');}
+  async function end(){const currentId=id;stopMic();window.speechSynthesis?.cancel();if(currentId){try{await api('/api/conversations/'+currentId+'/complete',{method:'POST'});setToast('Conversation ended and saved to history.');}catch(e:any){setToast('The browser session ended, but the server could not save its completion: '+e.message);}}setId('');setMsgs([]);}
   return <Shell><div className="content">
     <PageHead eyebrow="Voice operations" title="Live calls" sub="Test the conversation by typing or speaking through your browser microphone." action={<span className="tag gold">Browser voice simulator</span>}/>
     {toast&&<div className="toast">{toast}</div>}
