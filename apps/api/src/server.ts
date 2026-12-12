@@ -61,6 +61,8 @@ async function syncLead(c:any,source:string,budget?:number){
     if(c.whatsapp?.to)lead.whatsapp=c.whatsapp.to;if(source==='WhatsApp')lead.source='Phone + WhatsApp';
   }
   if(budget&&budget>0)lead.budget=budget;
+  if(c.inspectionRequest?.status==='requested'||c.inspectionRequest?.status==='confirmed'){lead.stage='inspection';const note='Inspection requested: '+(c.inspectionRequest.requestedTime||'time to be confirmed')+'.';if(!lead.notes.includes(note))lead.notes=(lead.notes+' '+note).trim();}
+  if(c.escalation?.status==='pending'){const note='Seller review required: '+c.escalation.reason;if(!lead.notes.includes(note))lead.notes=(lead.notes+' '+note).trim();}
   if(c.whatsapp?.to)lead.whatsapp=c.whatsapp.to;
   await persistBusinessState();
 }
@@ -75,6 +77,26 @@ async function addAgentMessage(id:string,text:string,channel:'voice'|'whatsapp')
   conversations.append(id,{id:randomUUID(),role:'agent',text,channel,createdAt:now()});
   await conversations.flush();
 }
+function inspectionTurn(id:string,text:string,c:any){
+  const hasTime=/\\b(today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|morning|afternoon|evening|weekend|next week|january|february|march|april|may|june|july|august|september|october|november|december|am|pm)\\b|\\b\\d{1,2}:\\d{2}\\b/i.test(text);
+  if(c.inspectionRequest?.status==='collecting_time'){
+    if(!hasTime)return 'What day and time would work for your inspection? You can say something like Saturday morning or tomorrow at 2 pm.';
+    conversations.setInspectionRequest(id,{...c.inspectionRequest,status:'requested',requestedTime:text});
+    conversations.append(id,{id:randomUUID(),role:'system',text:'Inspection requested for: '+text+'. Seller confirmation is still required.',channel:'system',createdAt:now()});
+    return 'I have recorded your preferred inspection time as '+text+'. The dealership team will confirm availability. This is a request, not a confirmed booking yet.';
+  }
+  if(/inspect|inspection|test drive|view (the )?(car|vehicle)|see (the )?(car|vehicle)|visit (the )?dealership/i.test(text)){
+    if(!c.vehicleId)return 'Which vehicle would you like to inspect? I can record a request once we identify it.';
+    if(hasTime){
+      conversations.setInspectionRequest(id,{status:'requested',createdAt:now(),requestedTime:text});
+      conversations.append(id,{id:randomUUID(),role:'system',text:'Inspection requested for: '+text+'. Seller confirmation is still required.',channel:'system',createdAt:now()});
+      return 'I have recorded your preferred inspection time as '+text+'. The dealership team will confirm availability. This is a request, not a confirmed booking yet.';
+    }
+    conversations.setInspectionRequest(id,{status:'collecting_time',createdAt:now()});
+    return 'I can request an inspection for the '+(getVehicle(c.vehicleId)?.year||'')+' '+(getVehicle(c.vehicleId)?.make||'')+' '+(getVehicle(c.vehicleId)?.model||'vehicle')+'. What day and time would work for you?';
+  }
+  return undefined;
+}
 function decisionReply(d:any){
   if(d.action==='accept')return 'That offer is within the seller-approved range. I can move forward with it.';
   if(d.action==='counter')return 'The seller can counter at NGN '+Number(d.counterOffer).toLocaleString()+'. Would that work for you?';
@@ -87,7 +109,7 @@ async function processVoiceTurn(id:string,text:string,language?:string){
   const match=vehicleFrom(text);if(match)conversations.attachVehicle(id,match.id);
   const intent=classifyIntent(text);let response:string|undefined,action:any;
   if(intent.kind==='offer'&&intent.amount&&c.vehicleId){
-    const d=offer(intent.amount,c.vehicleId);
+    const d=offer(intent.amount,c.vehicleId);if(d.action==='escalate')conversations.flagHuman(c.id,d.reason);if(d.action==='escalate')conversations.flagHuman(id,d.reason);
     conversations.append(id,{id:randomUUID(),role:'system',text:'Seller policy decision: '+d.action+'. '+d.reason+(d.counterOffer?(' Counter-offer: '+d.counterOffer+'.'):''),channel:'system',createdAt:now()});
     action={type:'negotiation',decision:d};response=decisionReply(d);
   }
@@ -109,6 +131,7 @@ async function processVoiceTurn(id:string,text:string,language?:string){
       }catch(e){response='I could not send that WhatsApp message: '+(e instanceof Error?e.message:'provider error')+'. The call is still active, and we can try again.';}
     }else if(handoff.consentRequested)response='Just to confirm, may I send the vehicle photos and details to that WhatsApp number?';
   }
+  if(!response)response=inspectionTurn(id,text,c);
   if(!response)response=await agent.respond(text,contextFor(id,language));
   await addAgentMessage(id,response,'voice');await syncLead(c,'Phone call',intent.amount);
   return {response,action};
@@ -151,6 +174,7 @@ async function processDemoTurn(input:{conversationId:string;text:string;whatsapp
       response='Sure. What WhatsApp number should I send the vehicle photos and details to?';
     }
   }
+  if(!response)response=inspectionTurn(c.id,input.text,c);
   if(!response)response=await agent.respond(input.text,contextFor(c.id));
   await addAgentMessage(c.id,response,'voice');await syncLead(c,'Browser simulator',intent.amount);
   return {response,action,conversation:c};
@@ -167,7 +191,7 @@ app.get('/api/config',{preHandler:adminOnly},async()=>({mode:demoMode?'demo':'pr
 app.get('/api/overview',{preHandler:adminOnly},async()=>{
   const start=new Date();start.setHours(0,0,0,0);const all=conversations.list();const calls=all.filter(c=>new Date(c.startedAt)>=start);
   const won=leads.filter(l=>l.stage==='won').length;const durations=all.filter(c=>c.endedAt).map(c=>(new Date(c.endedAt!).getTime()-new Date(c.startedAt).getTime())/1000);
-  return {metrics:{callsToday:calls.length,qualifiedLeads:leads.filter(l=>l.stage==='qualified').length,conversionRate:leads.length?Math.round(won/leads.length*1000)/10:0,estimatedPipeline:leads.filter(l=>!['won','lost'].includes(l.stage)).reduce((s,l)=>s+(l.budget||0),0),avgCallSeconds:durations.length?Math.round(durations.reduce((a,b)=>a+b,0)/durations.length):0,whatsappShares:all.filter(c=>!!c.whatsapp?.sid||c.whatsapp?.status==='demo_queued').length},recentCalls:all.slice(-5).reverse(),leadCount:leads.length,vehicleCount:vehicles.filter(v=>v.status==='available').length,inspectionLeads:leads.filter(l=>l.stage==='inspection').length,humanReviews:all.filter(c=>c.status==='needs_human').length};
+  return {metrics:{callsToday:calls.length,qualifiedLeads:leads.filter(l=>l.stage==='qualified').length,conversionRate:leads.length?Math.round(won/leads.length*1000)/10:0,estimatedPipeline:leads.filter(l=>!['won','lost'].includes(l.stage)).reduce((s,l)=>s+(l.budget||0),0),avgCallSeconds:durations.length?Math.round(durations.reduce((a,b)=>a+b,0)/durations.length):0,whatsappShares:all.filter(c=>!!c.whatsapp?.sid||c.whatsapp?.status==='demo_queued').length},recentCalls:all.slice(-5).reverse(),leadCount:leads.length,vehicleCount:vehicles.filter(v=>v.status==='available').length,inspectionLeads:leads.filter(l=>l.stage==='inspection').length,humanReviews:all.filter(c=>c.escalation?.status==='pending').length};
 });
 app.get('/api/inventory',{preHandler:adminOnly},async(req)=>{const q=String((req.query as any)?.q||'').toLowerCase();return getPublicVehicles().filter(v=>!q||(v.make+' '+v.model+' '+v.year+' '+v.color).toLowerCase().includes(q));});
 app.get('/api/inventory/:id',{preHandler:adminOnly},async(req,reply)=>{const v=getVehicle((req.params as any).id);if(!v)return reply.code(404).send({error:'Vehicle not found'});const {minimumPrice,...pub}=v;return pub;});
@@ -245,7 +269,7 @@ app.post('/twilio/whatsapp/inbound',async(req,reply)=>{
   conversations.append(c.id,{id:randomUUID(),role:'buyer',text,channel:'whatsapp',createdAt:now()});
   const match=vehicleFrom(text);if(match)conversations.attachVehicle(c.id,match.id);
   const intent=classifyIntent(text);let response:string;
-  if(intent.kind==='offer'&&intent.amount&&c.vehicleId){const d=offer(intent.amount,c.vehicleId);conversations.append(c.id,{id:randomUUID(),role:'system',text:'Seller policy decision: '+d.action+'. '+d.reason+(d.counterOffer?(' Counter-offer: '+d.counterOffer+'.'):''),channel:'system',createdAt:now()});response=decisionReply(d);}
+  if(intent.kind==='offer'&&intent.amount&&c.vehicleId){const d=offer(intent.amount,c.vehicleId);if(d.action==='escalate')conversations.flagHuman(c.id,d.reason);conversations.append(c.id,{id:randomUUID(),role:'system',text:'Seller policy decision: '+d.action+'. '+d.reason+(d.counterOffer?(' Counter-offer: '+d.counterOffer+'.'):''),channel:'system',createdAt:now()});response=decisionReply(d);}
   else if(intent.kind==='send_whatsapp'&&c.vehicleId){
     try{
       conversations.setWhatsAppHandoff(c.id,{vehicleId:c.vehicleId,to:from,consentRequested:true,consentedAt:now()});
@@ -255,7 +279,7 @@ app.post('/twilio/whatsapp/inbound',async(req,reply)=>{
       response=sent.status==='demo_queued'?'The local demo prepared the vehicle details.':'I have submitted the vehicle photos and details. Current status: '+sent.status+'.';
     }catch(error){response='I could not send the vehicle details right now. '+(error instanceof Error?error.message:'Please try again.');}
   }else if(intent.kind==='send_whatsapp')response='Which vehicle would you like me to send? Tell me the make or model and I will find it.';
-  else response=await agent.respond(text,contextFor(c.id));
+  else response=inspectionTurn(c.id,text,c)||await agent.respond(text,contextFor(c.id));
   conversations.append(c.id,{id:randomUUID(),role:'agent',text,response,channel:'whatsapp',createdAt:now()});
   try{const sent=await sendWhatsAppText(from,response);conversations.attachWhatsApp(c.id,from,sent.status,sent.sid);}
   catch(error){app.log.error({error,conversationId:c.id},'WhatsApp reply failed');conversations.append(c.id,{id:randomUUID(),role:'system',text:'WhatsApp reply could not be sent. The inbound message remains in the conversation history.',channel:'system',createdAt:now()});}
