@@ -5,13 +5,20 @@ import formbody from '@fastify/formbody';
 import websocket from '@fastify/websocket';
 import twilio from 'twilio';
 import {randomUUID} from 'node:crypto';
-import {z} from 'zod';
+import {z,ZodError} from 'zod';
 import {vehicles,leads,policies} from './data.js';
 import {agent,conversations,getPublicVehicles,getVehicle,offer,sendWhatsApp,sendWhatsAppText,initializeServices,persistBusinessState,isDatabaseConnected} from './services.js';
 import {classifyIntent} from '@koin/agent-core';
 import {adminCredentialsConfigured,authenticateAdmin,createAdminToken,verifyAdminToken} from './auth.js';
 
 const app=Fastify({logger:true,bodyLimit:1024*1024});
+app.setErrorHandler((error,request,reply)=>{
+  if(error instanceof ZodError)return reply.code(400).send({error:error.issues.map(issue=>issue.path.join('.')+': '+issue.message).join('; ')});
+  const status=(error as any).statusCode;
+  if(status&&status<500)return reply.code(status).send({error:error.message});
+  request.log.error({err:error},'Unhandled API error');
+  return reply.code(500).send({error:'Internal server error'});
+});
 await app.register(cors,{origin:process.env.WEB_ORIGIN?.split(',')||true,credentials:true,allowedHeaders:['Content-Type','Authorization']});
 await app.register(formbody);
 await app.register(websocket);
