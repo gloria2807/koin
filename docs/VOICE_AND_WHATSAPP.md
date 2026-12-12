@@ -24,7 +24,7 @@ The browser simulator can use the browser's Web Speech API for microphone input 
 
 Configure the Twilio WhatsApp sender in TWILIO_WHATSAPP_FROM. Demo mode simulates sends by default; set TWILIO_LIVE_SEND=true only for an intentional live-message test. Production mode sends live messages. For the Twilio Sandbox, use the sandbox sender and ensure every test recipient has joined the sandbox. A phone number with SMS/MMS capability is not automatically a WhatsApp sender.
 
-Set the WhatsApp inbound webhook to POST https://api.example.com/twilio/whatsapp/inbound. Set the status callback to POST https://api.example.com/twilio/whatsapp/status, or leave TWILIO_STATUS_CALLBACK_URL empty to use the API's default callback URL. Inbound WhatsApp replies are linked to the most recent conversation associated with that WhatsApp number and continue the same transcript.
+If TWILIO_MESSAGING_SERVICE_SID is set, Koin configures that Messaging Service's inbound webhook to POST https://api.example.com/twilio/whatsapp/inbound on startup. Otherwise, set the inbound webhook manually in Twilio. Set the status callback to POST https://api.example.com/twilio/whatsapp/status, or leave TWILIO_STATUS_CALLBACK_URL empty to use the API's default callback URL. Inbound WhatsApp replies are linked to the most recent conversation associated with that WhatsApp number and continue the same transcript.
 
 Production WhatsApp use requires an approved sender, recipient opt-in and any applicable templates or Meta/Twilio messaging requirements. Free-form replies may be restricted outside the customer service window.
 
