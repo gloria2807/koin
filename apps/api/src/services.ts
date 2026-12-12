@@ -51,8 +51,8 @@ export function getPublicVehicles(){return vehicles.map(({minimumPrice,...v})=>v
 export function offer(amount:number,vehicleId:string){const p=policies.find(x=>x.vehicleId===vehicleId);if(!p)throw new Error('No negotiation policy configured');return evaluateOffer(amount,p);}
 
 function normalizeWhatsAppNumber(value:string){
-  const number=value.replace(/^whatsapp:/i,'').replace(/[\\s().-]/g,'');
-  if(!/^\\+[1-9]\\d{7,14}$/.test(number))throw new Error('Enter the WhatsApp number in international format, for example +2348012345678.');
+  const number=value.replace(/^whatsapp:/i,'').replace(/[\s().-]/g,'');
+  if(!/^\+[1-9]\d{7,14}$/.test(number))throw new Error('Enter the WhatsApp number in international format, for example +2348012345678.');
   return number;
 }
 function whatsappFrom(){
@@ -69,7 +69,7 @@ function liveWhatsAppEnabled(){return process.env.DEMO_MODE==='false'||process.e
 function statusCallbackUrl(){
   if(process.env.TWILIO_STATUS_CALLBACK_URL)return process.env.TWILIO_STATUS_CALLBACK_URL;
   const base=process.env.PUBLIC_API_URL;
-  return base?`${base.replace(/\\/$/,'')}/twilio/whatsapp/status`:undefined;
+  return base?base.replace(/\/$/,'')+'/twilio/whatsapp/status':undefined;
 }
 export async function sendWhatsApp(raw:unknown){
   const req=MessageRequestSchema.parse(raw);
