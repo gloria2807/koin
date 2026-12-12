@@ -40,7 +40,7 @@ export function classifyIntent(text:string):AgentIntent {
  const amount=explicit||named||priceNamed||suffix||scaled;
  const unit=amount?.[2]||'';
  const n=amount?Number(amount[1].replace(/,/g,''))*(/million|m/i.test(unit)?1_000_000:1):undefined;
- const isOffer=!!n&&(/offer|pay|give|budget|can do|price|cost/i.test(text)||!!explicit||!!priceNamed||!!suffix||!!scaled);
+ const hasOfferLanguage=/offer|pay|give|budget|can do/i.test(text);const asksPrice=/price|cost|how much|what is|what's|asking price/i.test(text);const isOffer=!!n&&(hasOfferLanguage||(!asksPrice&&!!(explicit||suffix||scaled)));
  const kind=/whatsapp|send (?:me )?(?:the )?(?:photo|picture|details)/i.test(text)?'send_whatsapp':isOffer?'offer':/show|find|looking for|inventory|have any|do you have|have you got|is there/i.test(text)?'inventory_search':'general';
- return {kind,amount:n};
+ return {kind,amount:n,isOffer};
 }
