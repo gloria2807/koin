@@ -15,7 +15,7 @@ const app=Fastify({logger:true,bodyLimit:1024*1024});
 app.setErrorHandler((error,request,reply)=>{
   if(error instanceof ZodError)return reply.code(400).send({error:error.issues.map(issue=>issue.path.join('.')+': '+issue.message).join('; ')});
   const status=(error as any).statusCode;
-  if(status&&status<500)return reply.code(status).send({error:error.message});
+  if(status&&status<500)return reply.code(status).send({error:error instanceof Error?error.message:'Request failed'});
   request.log.error({err:error},'Unhandled API error');
   return reply.code(500).send({error:'Internal server error'});
 });
