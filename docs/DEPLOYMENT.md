@@ -59,7 +59,7 @@ The Conversation Relay WebSocket endpoint validates Twilio's X-Twilio-Signature 
 
 1. Connect an approved Twilio WhatsApp sender, or use the Twilio Sandbox for testing.
 2. Set TWILIO_WHATSAPP_FROM to the sender in whatsapp:+E164 format.
-3. Configure inbound messages to POST https://YOUR_API_DOMAIN/twilio/whatsapp/inbound.
+3. Optionally set TWILIO_MESSAGING_SERVICE_SID; Koin configures that Messaging Service's inbound webhook automatically. If you do not use a Messaging Service, configure inbound messages manually to POST https://YOUR_API_DOMAIN/twilio/whatsapp/inbound.
 4. Configure delivery callbacks to POST https://YOUR_API_DOMAIN/twilio/whatsapp/status, or let Koin derive this from PUBLIC_API_URL.
 5. Ensure recipients have opted in. Sandbox recipients must join the sandbox.
 
