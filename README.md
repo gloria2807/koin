@@ -31,7 +31,7 @@ PowerShell:
 
 Fill KOIN_ADMIN_EMAIL, KOIN_ADMIN_PASSWORD and JWT_SECRET in the API environment before starting. Open http://localhost:3000 and sign in. API health is available at http://localhost:4000/health.
 
-Demo mode defaults to true. Without Supabase, the local server uses seeded in-memory business data and conversation sessions. Without Twilio WhatsApp credentials, the simulator records a demo handoff but does not deliver a real message. Set GEMINI_API_KEY to use Gemini instead of the deterministic fallback.
+Demo mode defaults to true. Without Supabase, the local server uses seeded in-memory business data and conversation sessions. In demo mode, WhatsApp sends are simulated by default. Set TWILIO_LIVE_SEND=true only when you deliberately want real WhatsApp sends while keeping demo mode enabled; production mode sends live messages. Set GEMINI_API_KEY to use Gemini instead of the deterministic fallback.
 
 ## Enable persistent storage
 
