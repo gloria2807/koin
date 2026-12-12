@@ -31,9 +31,9 @@ export class SalesAgent {
  }
 }
 export function classifyIntent(text:string):AgentIntent {
- const explicit=text.match(/(?:₦|ngn|naira)\\s*([0-9][0-9,.]*)\\s*(million|m)?/i);
- const named=text.match(/(?:offer|pay|give|budget|price|cost|can do)\\D{0,24}([0-9][0-9,.]*)\\s*(million|m)?\\b/i);
- const scaled=text.match(/([0-9][0-9,.]*)\\s*(million|m)\\b/i);
+ const explicit=text.match(/(?:₦|ngn|naira)\s*([0-9][0-9,.]*)\s*(million|m)?/i);
+ const named=text.match(/(?:offer|pay|give|budget|price|cost|can do)\D{0,24}([0-9][0-9,.]*)\s*(million|m)?\b/i);
+ const scaled=text.match(/([0-9][0-9,.]*)\s*(million|m)\b/i);
  const amount=explicit||named||scaled;
  const unit=amount?.[2]||'';
  const n=amount?Number(amount[1].replace(/,/g,''))*(/million|m/i.test(unit)?1_000_000:1):undefined;
