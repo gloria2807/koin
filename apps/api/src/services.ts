@@ -94,5 +94,18 @@ export async function sendWhatsAppText(toRaw:string,body:string){
   const message=await twilioClient().messages.create({from:whatsappFrom(),to:`whatsapp:${to}`,body,...(callback?{statusCallback:callback}:{})});
   return {status:message.status||'queued',sid:message.sid,to};
 }
+export async function configureTwilioNumber(){
+  if(process.env.TWILIO_AUTO_CONFIGURE_NUMBER==='false')return {configured:false};
+  const phone=process.env.TWILIO_PHONE_NUMBER;
+  if(!phone){if(process.env.DEMO_MODE==='false')throw new Error('Set TWILIO_PHONE_NUMBER or configure the Twilio Voice webhook manually and disable auto-configuration.');return {configured:false};}
+  if(!process.env.PUBLIC_API_URL)throw new Error('PUBLIC_API_URL is required to configure the Twilio Voice webhook automatically.');
+  const client=twilioClient();
+  const matches=await client.incomingPhoneNumbers.list({phoneNumber:phone,limit:1});
+  const number=matches[0];
+  if(!number)throw new Error('TWILIO_PHONE_NUMBER was not found in the configured Twilio account.');
+  const voiceUrl=process.env.PUBLIC_API_URL.replace(/\\/$/,'')+'/twilio/voice';
+  await client.incomingPhoneNumbers(number.sid).update({voiceUrl,voiceMethod:'POST'});
+  return {configured:true,voiceUrl};
+}
 export function isDatabaseConnected(){return !!db;}
 export {leads};
